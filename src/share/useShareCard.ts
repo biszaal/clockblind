@@ -3,6 +3,8 @@ import { useState, type RefObject } from 'react';
 import { Alert, type HostInstance } from 'react-native';
 import { captureRef, releaseCapture } from 'react-native-view-shot';
 
+import { track, type ShareCardKind } from '@/analytics';
+
 import { CARD_HEIGHT_PX, CARD_WIDTH_PX } from './ShareCard';
 
 /**
@@ -13,7 +15,7 @@ import { CARD_HEIGHT_PX, CARD_WIDTH_PX } from './ShareCard';
 export function useShareCard(ref: RefObject<HostInstance | null>) {
   const [busy, setBusy] = useState(false);
 
-  const share = async (dialogTitle: string) => {
+  const share = async (dialogTitle: string, card: ShareCardKind) => {
     if (busy || !ref.current) {
       return;
     }
@@ -40,6 +42,7 @@ export function useShareCard(ref: RefObject<HostInstance | null>) {
         return;
       }
       try {
+        track({ name: 'share_opened', properties: { card } });
         await Sharing.shareAsync(uri, { mimeType: 'image/png', UTI: 'public.png', dialogTitle });
       } catch (error) {
         // Dismissing the sheet can reject on some platforms; that is not something to report.

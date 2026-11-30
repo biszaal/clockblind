@@ -95,7 +95,7 @@ export default function Home() {
           </Text>
           <View style={styles.cta}>
             {today ? (
-              <Button label="Practice the daily" onPress={() => router.push('/daily')} variant="secondary" />
+              <Button label="Practise the daily" onPress={() => router.push('/daily')} variant="secondary" />
             ) : (
               <Button label="Play the daily" onPress={() => router.push('/daily')} variant="accent" />
             )}

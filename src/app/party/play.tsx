@@ -2,6 +2,7 @@ import { router, useLocalSearchParams } from 'expo-router';
 import { useEffect, useEffectEvent, useRef, useState } from 'react';
 import { Alert, BackHandler, ScrollView, StyleSheet, Text, View, type HostInstance } from 'react-native';
 
+import { track } from '@/analytics';
 import {
   MAX_PLAYERS,
   MIN_PLAYERS,
@@ -86,6 +87,13 @@ function Party(setup: { players: string[]; targetMs: number; visibility: Visibil
 
   const name = state.players[state.turn];
   const turnLabel = `Party · turn ${state.turn + 1} of ${state.players.length}`;
+  const phase = useRef(state.phase);
+  useEffect(() => {
+    if (phase.current !== 'reveal' && state.phase === 'reveal') {
+      track({ name: 'party_finished', properties: { player_count: state.players.length } });
+    }
+    phase.current = state.phase;
+  }, [state.phase, state.players.length]);
 
   switch (state.phase) {
     case 'pass':
@@ -105,6 +113,7 @@ function Party(setup: { players: string[]; targetMs: number; visibility: Visibil
           hideResult
           key={state.turn}
           label={name}
+          mode="party"
           onQuit={confirmQuit}
           onStopped={(elapsedMs) => send({ type: 'stopped', elapsedMs })}
           onVoided={() => send({ type: 'voided' })}
@@ -243,7 +252,7 @@ function RevealScreen({ ranked, targetMs, visibility, onRematch }: RevealProps) 
             <Button
               disabled={card.busy}
               label="Share"
-              onPress={() => void card.share('Share the party results')}
+              onPress={() => void card.share('Share the party results', 'party')}
               variant="secondary"
             />
           </View>

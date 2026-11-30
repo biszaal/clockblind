@@ -4,6 +4,7 @@ import * as WebBrowser from 'expo-web-browser';
 import { useState } from 'react';
 import { Alert, Pressable, ScrollView, StyleSheet, Switch, Text, View } from 'react-native';
 
+import { track } from '@/analytics';
 import { PRIVACY_POLICY_URL } from '@/config';
 import { useSettings } from '@/settings/SettingsProvider';
 import { resetStats } from '@/storage';
@@ -42,7 +43,12 @@ export default function SettingsScreen() {
           <ToggleRow
             hint="A light tap when the clock stops."
             label="Haptics"
-            onChange={(value) => setSetting('haptics', value)}
+            onChange={(value) => {
+              if (value !== settings.haptics) {
+                track({ name: 'settings_changed', properties: { setting: 'haptics' } });
+              }
+              setSetting('haptics', value);
+            }}
             styles={styles}
             theme={theme}
             value={settings.haptics}
@@ -50,7 +56,12 @@ export default function SettingsScreen() {
           <ToggleRow
             hint="Brighter text and stronger lines."
             label="High contrast"
-            onChange={(value) => setSetting('highContrast', value)}
+            onChange={(value) => {
+              if (value !== settings.highContrast) {
+                track({ name: 'settings_changed', properties: { setting: 'contrast' } });
+              }
+              setSetting('highContrast', value);
+            }}
             styles={styles}
             theme={theme}
             value={settings.highContrast}
@@ -60,7 +71,8 @@ export default function SettingsScreen() {
 
         <Text style={[styles.eyebrow, styles.section]}>Your data</Text>
         <Text style={styles.body}>
-          No account and no ads. Your scores, bests and streak stay on this phone. Party names are never saved.
+          No account and no ads. Your scores, bests and streak stay on this phone. Party names are never saved. If this
+          build has analytics on, it sends anonymous play events only: no names and no exact times.
         </Text>
         <View style={styles.reset}>
           <Button label={cleared ? 'Stats cleared' : 'Reset my stats'} onPress={confirmReset} variant="secondary" />
@@ -68,20 +80,19 @@ export default function SettingsScreen() {
 
         <Text style={[styles.eyebrow, styles.section]}>About</Text>
         <View style={styles.group}>
-          {PRIVACY_POLICY_URL ? (
-            <Pressable
-              accessibilityRole="link"
-              onPress={() => void WebBrowser.openBrowserAsync(PRIVACY_POLICY_URL)}
-              style={({ pressed }) => [styles.row, pressed && styles.pressed]}>
-              <Text style={styles.rowLabel}>Privacy policy</Text>
-              <ChevronIcon color={theme.muted} direction="right" />
-            </Pressable>
-          ) : (
-            <View style={styles.row}>
-              <Text style={styles.rowLabel}>Privacy policy</Text>
-              <Text style={styles.rowValue}>Coming before launch</Text>
-            </View>
-          )}
+          <Pressable
+            accessibilityRole="link"
+            onPress={() => {
+              if (PRIVACY_POLICY_URL) {
+                void WebBrowser.openBrowserAsync(PRIVACY_POLICY_URL);
+              } else {
+                router.push('/privacy');
+              }
+            }}
+            style={({ pressed }) => [styles.row, pressed && styles.pressed]}>
+            <Text style={styles.rowLabel}>Privacy policy</Text>
+            <ChevronIcon color={theme.muted} direction="right" />
+          </Pressable>
           <View style={styles.row}>
             <Text style={styles.rowLabel}>Version</Text>
             <Text style={styles.rowValue}>{version}</Text>

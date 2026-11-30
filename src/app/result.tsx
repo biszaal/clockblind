@@ -161,13 +161,13 @@ function Result({ elapsedMs, targetMs, visibility, extra }: Props) {
       <View style={styles.actions}>
         <View style={styles.actionRow}>
           <View style={styles.actionCell}>
-            <Button label={extra.mode === 'daily' ? 'Practice' : 'Again'} onPress={again} />
+            <Button label={extra.mode === 'daily' ? 'Practise' : 'Again'} onPress={again} />
           </View>
           <View style={styles.actionCell}>
             <Button
               disabled={card.busy}
               label="Share"
-              onPress={() => void card.share('Share your Clockblind result')}
+              onPress={() => void card.share('Share your Clockblind result', extra.mode === 'daily' ? 'daily' : 'solo')}
               variant="secondary"
             />
           </View>
