@@ -64,6 +64,11 @@ export function recordSoloAttempt(attempt: SoloAttempt): Promise<Omit<AttemptOut
   });
 }
 
+/** "Reset my stats": clears bests, history and daily records (settings are kept). */
+export function resetStats(): Promise<void> {
+  return serial(() => AsyncStorage.multiRemove([BESTS_KEY, HISTORY_KEY, DAILY_KEY]));
+}
+
 export type DailyOutcome = {
   /** True if this was the first finished attempt of the day (the counted one). */
   counted: boolean;

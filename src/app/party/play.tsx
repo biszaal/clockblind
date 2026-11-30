@@ -1,6 +1,6 @@
 import { router, useLocalSearchParams } from 'expo-router';
-import { useEffect, useEffectEvent, useState } from 'react';
-import { Alert, BackHandler, ScrollView, StyleSheet, Text, View } from 'react-native';
+import { useEffect, useEffectEvent, useRef, useState } from 'react';
+import { Alert, BackHandler, ScrollView, StyleSheet, Text, View, type HostInstance } from 'react-native';
 
 import {
   MAX_PLAYERS,
@@ -20,6 +20,8 @@ import {
   randomTargetMs,
   type Visibility,
 } from '@/timing';
+import { OffscreenCard, PartyCard } from '@/share/ShareCard';
+import { useShareCard } from '@/share/useShareCard';
 import { BadLink } from '@/ui/BadLink';
 import { Badge } from '@/ui/Badge';
 import { Button } from '@/ui/Button';
@@ -218,6 +220,8 @@ type RevealProps = {
 function RevealScreen({ ranked, targetMs, visibility, onRematch }: RevealProps) {
   const theme = useTheme();
   const styles = makeStyles(theme);
+  const cardRef = useRef<HostInstance>(null);
+  const card = useShareCard(cardRef);
   return (
     <Screen>
       <View style={shared.header}>
@@ -236,13 +240,23 @@ function RevealScreen({ ranked, targetMs, visibility, onRematch }: RevealProps) 
         <Button label="Rematch, new target" onPress={onRematch} variant="accent" />
         <View style={styles.actionRow}>
           <View style={styles.actionCell}>
-            <Button label="Change players" onPress={() => router.back()} variant="secondary" />
+            <Button
+              disabled={card.busy}
+              label="Share"
+              onPress={() => void card.share('Share the party results')}
+              variant="secondary"
+            />
           </View>
           <View style={styles.actionCell}>
-            <Button label="Home" onPress={() => router.dismissTo('/')} variant="secondary" />
+            <Button label="Change players" onPress={() => router.back()} variant="secondary" />
           </View>
         </View>
+        <Button label="Home" onPress={() => router.dismissTo('/')} variant="quiet" />
       </View>
+
+      <OffscreenCard ref={cardRef}>
+        <PartyCard ranked={ranked} targetMs={targetMs} visibility={visibility} />
+      </OffscreenCard>
     </Screen>
   );
 }
@@ -306,7 +320,7 @@ const makeStyles = (theme: Palette) =>
     rowTime: { ...type.value, fontSize: 20, color: theme.text },
     rowError: { ...type.value, fontSize: 13, color: theme.muted },
     noTime: { ...type.caption, color: theme.muted },
-    actions: { paddingTop: 16, gap: 12 },
+    actions: { paddingTop: 16, gap: 10 },
     actionRow: { flexDirection: 'row', gap: 12 },
     actionCell: { flex: 1 },
   });

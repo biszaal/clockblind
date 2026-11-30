@@ -1,10 +1,12 @@
 import { useColorScheme } from 'react-native';
 
+import { useSettings } from '@/settings/SettingsProvider';
+
 /**
  * Clockblind palette: green-tinted neutrals with one signal-green accent.
  * Source: the "Tokens" board on the Clockblind Design canvas.
  * Dark is the primary look; light follows the system setting.
- * A high-contrast palette joins these in Phase 4.
+ * High contrast (Settings) swaps in stronger palettes with brighter text and lines.
  */
 export type Palette = {
   /** Screen background. */
@@ -53,6 +55,37 @@ export const light: Palette = {
   accentText: '#1F7A4D',
 };
 
+export const highContrastDark: Palette = {
+  ground: '#050706',
+  surface: '#1B2620',
+  raised: '#34473D',
+  line: '#5C7066',
+  lineStrong: '#A9BDB2',
+  text: '#FFFFFF',
+  muted: '#D3E0D8',
+  accent: '#5FD69A',
+  onAccent: '#050706',
+  accentText: '#6FE0A6',
+};
+
+export const highContrastLight: Palette = {
+  ground: '#FFFFFF',
+  surface: '#E4ECE7',
+  raised: '#C9D8CF',
+  line: '#7D9187',
+  lineStrong: '#3F5248',
+  text: '#050706',
+  muted: '#26332D',
+  accent: '#1F7A4D',
+  onAccent: '#FFFFFF',
+  accentText: '#155C39',
+};
+
 export function useTheme(): Palette {
-  return useColorScheme() === 'light' ? light : dark;
+  const isLight = useColorScheme() === 'light';
+  const { settings } = useSettings();
+  if (settings.highContrast) {
+    return isLight ? highContrastLight : highContrastDark;
+  }
+  return isLight ? light : dark;
 }

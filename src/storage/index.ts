@@ -16,5 +16,6 @@ export {
   loadHistory,
   recordDailyAttempt,
   recordSoloAttempt,
+  resetStats,
   type DailyOutcome,
 } from './store';

@@ -5,16 +5,27 @@ import { StatusBar } from 'expo-status-bar';
 import { useEffect } from 'react';
 import { useColorScheme } from 'react-native';
 
+import { SettingsProvider, useSettings } from '@/settings/SettingsProvider';
 import { fontAssets } from '@/ui/fonts';
 import { useTheme } from '@/ui/theme';
 
 SplashScreen.preventAutoHideAsync();
 
 export default function RootLayout() {
+  return (
+    <SettingsProvider>
+      <App />
+    </SettingsProvider>
+  );
+}
+
+function App() {
   const [fontsLoaded, fontError] = useFonts(fontAssets);
+  const { loaded: settingsLoaded } = useSettings();
   const theme = useTheme();
   const scheme = useColorScheme();
-  const ready = fontsLoaded || fontError !== null;
+  // Wait for settings too, so high contrast is right from the first frame.
+  const ready = (fontsLoaded || fontError !== null) && settingsLoaded;
 
   useEffect(() => {
     if (ready) {

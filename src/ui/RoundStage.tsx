@@ -1,4 +1,3 @@
-import * as Haptics from 'expo-haptics';
 import { useEffect, useEffectEvent, useRef, useState } from 'react';
 import { AppState, StyleSheet, Text, View, type AppStateStatus, type GestureResponderEvent } from 'react-native';
 
@@ -14,6 +13,7 @@ import {
 } from '@/timing';
 
 import { Badge } from './Badge';
+import { useHaptics } from './haptics';
 import { HiddenDigits } from './HiddenDigits';
 import { CloseIcon } from './icons';
 import { IconButton } from './IconButton';
@@ -48,6 +48,7 @@ export function RoundStage({ targetMs, visibility, label, onStopped, onVoided, o
   const theme = useTheme();
   const styles = makeStyles(theme);
   const clock = useRunningClock();
+  const haptics = useHaptics();
   const [state, setState] = useState<RoundState>(initialRound);
   // The reducer runs synchronously in the touch handler, so a second event in
   // the same frame sees the new state.
@@ -65,7 +66,7 @@ export function RoundStage({ targetMs, visibility, label, onStopped, onVoided, o
       clock.start();
     } else if (next.status === 'voided') {
       clock.reset();
-      Haptics.notificationAsync(Haptics.NotificationFeedbackType.Warning).catch(() => {});
+      haptics.warn();
       onVoided?.(next.reason);
     } else if (next.status === 'stopped') {
       if (__DEV__ && previous.status === 'running' && event.type === 'press') {
@@ -79,7 +80,7 @@ export function RoundStage({ targetMs, visibility, label, onStopped, onVoided, o
       } else {
         clock.stop(next.elapsedMs);
       }
-      Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light).catch(() => {});
+      haptics.tick();
       onStopped(next.elapsedMs);
     }
   };

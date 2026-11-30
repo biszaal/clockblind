@@ -1,5 +1,6 @@
 import { router, useLocalSearchParams } from 'expo-router';
-import { StyleSheet, Text, View } from 'react-native';
+import { useRef } from 'react';
+import { StyleSheet, Text, View, type HostInstance } from 'react-native';
 
 import {
   formatHundredths,
@@ -9,6 +10,8 @@ import {
   scoreRound,
   type Visibility,
 } from '@/timing';
+import { OffscreenCard, ResultCard } from '@/share/ShareCard';
+import { useShareCard } from '@/share/useShareCard';
 import { BadLink } from '@/ui/BadLink';
 import { Badge } from '@/ui/Badge';
 import { Button } from '@/ui/Button';
@@ -83,6 +86,10 @@ function Result({ elapsedMs, targetMs, visibility, extra }: Props) {
 
   const title =
     extra.mode === 'daily' ? (extra.dailyNumber === null ? 'Daily' : `Daily #${extra.dailyNumber}`) : 'Solo';
+  const cardRef = useRef<HostInstance>(null);
+  const card = useShareCard(cardRef);
+  const cardLabel =
+    extra.mode === 'daily' ? (extra.counted ? title : `${title} · Practice`) : 'Solo';
   const again =
     extra.mode === 'daily'
       ? () => router.replace('/daily')
@@ -152,13 +159,25 @@ function Result({ elapsedMs, targetMs, visibility, extra }: Props) {
       </View>
 
       <View style={styles.actions}>
-        <View style={styles.actionCell}>
-          <Button label={extra.mode === 'daily' ? 'Practice' : 'Again'} onPress={again} />
+        <View style={styles.actionRow}>
+          <View style={styles.actionCell}>
+            <Button label={extra.mode === 'daily' ? 'Practice' : 'Again'} onPress={again} />
+          </View>
+          <View style={styles.actionCell}>
+            <Button
+              disabled={card.busy}
+              label="Share"
+              onPress={() => void card.share('Share your Clockblind result')}
+              variant="secondary"
+            />
+          </View>
         </View>
-        <View style={styles.actionCell}>
-          <Button label="Home" onPress={() => router.dismissTo('/')} variant="secondary" />
-        </View>
+        <Button label="Home" onPress={() => router.dismissTo('/')} variant="quiet" />
       </View>
+
+      <OffscreenCard ref={cardRef}>
+        <ResultCard label={cardLabel} score={score} visibility={visibility} />
+      </OffscreenCard>
     </Screen>
   );
 }
@@ -190,6 +209,7 @@ const makeStyles = (theme: Palette) =>
     rowValue: { ...type.value, color: theme.text },
     note: { ...type.caption, color: theme.accentText },
     muted: { ...type.caption, color: theme.muted },
-    actions: { marginTop: 'auto', flexDirection: 'row', gap: 12 },
+    actions: { marginTop: 'auto', gap: 4 },
+    actionRow: { flexDirection: 'row', gap: 12 },
     actionCell: { flex: 1 },
   });
