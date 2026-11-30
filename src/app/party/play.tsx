@@ -2,6 +2,7 @@ import { router, useLocalSearchParams } from 'expo-router';
 import { useEffect, useEffectEvent, useRef, useState } from 'react';
 import { Alert, BackHandler, ScrollView, StyleSheet, Text, View, type HostInstance } from 'react-native';
 
+import { track } from '@/analytics';
 import {
   MAX_PLAYERS,
   MIN_PLAYERS,
@@ -105,6 +106,7 @@ function Party(setup: { players: string[]; targetMs: number; visibility: Visibil
           hideResult
           key={state.turn}
           label={name}
+          mode="party"
           onQuit={confirmQuit}
           onStopped={(elapsedMs) => send({ type: 'stopped', elapsedMs })}
           onVoided={() => send({ type: 'voided' })}
@@ -120,7 +122,12 @@ function Party(setup: { players: string[]; targetMs: number; visibility: Visibil
           name={name}
           nextName={isLast ? null : state.players[state.turn + 1]}
           noTime={state.results[state.turn] === null}
-          onNext={() => send({ type: 'next' })}
+          onNext={() => {
+            if (isLast) {
+              track('party_finished', { player_count: state.players.length });
+            }
+            send({ type: 'next' });
+          }}
           onQuit={confirmQuit}
           turnLabel={turnLabel}
         />
@@ -221,7 +228,7 @@ function RevealScreen({ ranked, targetMs, visibility, onRematch }: RevealProps) 
   const theme = useTheme();
   const styles = makeStyles(theme);
   const cardRef = useRef<HostInstance>(null);
-  const card = useShareCard(cardRef);
+  const card = useShareCard(cardRef, 'party');
   return (
     <Screen>
       <View style={shared.header}>

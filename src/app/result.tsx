@@ -87,7 +87,7 @@ function Result({ elapsedMs, targetMs, visibility, extra }: Props) {
   const title =
     extra.mode === 'daily' ? (extra.dailyNumber === null ? 'Daily' : `Daily #${extra.dailyNumber}`) : 'Solo';
   const cardRef = useRef<HostInstance>(null);
-  const card = useShareCard(cardRef);
+  const card = useShareCard(cardRef, extra.mode);
   const cardLabel =
     extra.mode === 'daily' ? (extra.counted ? title : `${title} · Practice`) : 'Solo';
   const again =

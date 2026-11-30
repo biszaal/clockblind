@@ -3,14 +3,17 @@ import { useState, type RefObject } from 'react';
 import { Alert, type HostInstance } from 'react-native';
 import { captureRef, releaseCapture } from 'react-native-view-shot';
 
+import { track, type Mode } from '@/analytics';
+
 import { CARD_HEIGHT_PX, CARD_WIDTH_PX } from './ShareCard';
 
 /**
  * Captures the off-screen card as a 1080 × 1920 PNG and opens the system share
  * sheet. Cancelling the sheet is not an error. The temp PNG is deleted
- * afterwards, whether the player shared or cancelled. `ref` is the OffscreenCard.
+ * afterwards, whether the player shared or cancelled. `ref` is the OffscreenCard;
+ * `card` is only for analytics.
  */
-export function useShareCard(ref: RefObject<HostInstance | null>) {
+export function useShareCard(ref: RefObject<HostInstance | null>, card: Mode) {
   const [busy, setBusy] = useState(false);
 
   const share = async (dialogTitle: string) => {
@@ -39,6 +42,7 @@ export function useShareCard(ref: RefObject<HostInstance | null>) {
         Alert.alert('Couldn’t make the card', 'Please try again.');
         return;
       }
+      track('share_opened', { card });
       try {
         await Sharing.shareAsync(uri, { mimeType: 'image/png', UTI: 'public.png', dialogTitle });
       } catch (error) {

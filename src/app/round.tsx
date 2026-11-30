@@ -53,6 +53,7 @@ function SoloRound({ targetMs, visibility }: { targetMs: number; visibility: Vis
   return (
     <RoundStage
       label="Solo"
+      mode="solo"
       onQuit={() => router.back()}
       onStopped={(ms) => void onStopped(ms)}
       targetMs={targetMs}

@@ -1,11 +1,13 @@
 import { useEffect, useEffectEvent, useRef, useState } from 'react';
 import { AppState, StyleSheet, Text, View, type AppStateStatus, type GestureResponderEvent } from 'react-native';
 
+import { errorBucket, targetBucket, track, type Mode } from '@/analytics';
 import {
   PEEK_SHOWN_MS,
   formatHundredths,
   initialRound,
   roundReducer,
+  scoreRound,
   type RoundEvent,
   type RoundState,
   type Visibility,
@@ -26,6 +28,8 @@ import { type } from './type';
 import { useRunningClock } from './useRunningClock';
 
 type Props = {
+  /** For analytics only: which mode this round belongs to. */
+  mode: Mode;
   targetMs: number;
   visibility: Visibility;
   /** Small label before the target, e.g. "Solo", "Daily #12", "Mirela". */
@@ -44,7 +48,7 @@ type Props = {
  * start and stop on finger down, elapsed from touch timestamps only, and a void
  * for under 300 ms, leaving the foreground, or a second finger.
  */
-export function RoundStage({ targetMs, visibility, label, onStopped, onVoided, onQuit, hideResult = false, voidNote }: Props) {
+export function RoundStage({ mode, targetMs, visibility, label, onStopped, onVoided, onQuit, hideResult = false, voidNote }: Props) {
   const theme = useTheme();
   const styles = makeStyles(theme);
   const clock = useRunningClock();
@@ -64,9 +68,11 @@ export function RoundStage({ targetMs, visibility, label, onStopped, onVoided, o
     setState(next);
     if (next.status === 'running') {
       clock.start();
+      track('round_started', { mode, visibility, target_bucket: targetBucket(mode, targetMs) });
     } else if (next.status === 'voided') {
       clock.reset();
       haptics.warn();
+      track('round_voided', { mode, reason: next.reason });
       onVoided?.(next.reason);
     } else if (next.status === 'stopped') {
       if (__DEV__ && previous.status === 'running' && event.type === 'press') {
@@ -81,6 +87,12 @@ export function RoundStage({ targetMs, visibility, label, onStopped, onVoided, o
         clock.stop(next.elapsedMs);
       }
       haptics.tick();
+      track('round_finished', {
+        mode,
+        visibility,
+        error_bucket: errorBucket(next.elapsedMs, targetMs),
+        direction: scoreRound(next.elapsedMs, targetMs).direction,
+      });
       onStopped(next.elapsedMs);
     }
   };
@@ -119,7 +131,7 @@ export function RoundStage({ targetMs, visibility, label, onStopped, onVoided, o
     <Screen onTouchStart={onScreenTouchStart}>
       <View style={styles.header}>
         <View style={styles.targetRow}>
-          <Text numberOfLines={1} style={styles.eyebrow}>
+          <Text style={styles.eyebrow}>
             {label} · target
           </Text>
           <Text style={styles.target}>{target}</Text>
@@ -181,7 +193,8 @@ function messageFor(state: RoundState, visibility: Visibility, target: string): 
 const makeStyles = (theme: Palette) =>
   StyleSheet.create({
     header: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: 12 },
-    targetRow: { flexDirection: 'row', alignItems: 'baseline', gap: 10, flexShrink: 1 },
+    // Wraps under large text rather than cutting the label off.
+    targetRow: { flexDirection: 'row', flexWrap: 'wrap', alignItems: 'baseline', columnGap: 10, rowGap: 2, flexShrink: 1 },
     eyebrow: { ...type.eyebrow, color: theme.muted, flexShrink: 1 },
     target: { ...type.value, fontSize: 16, color: theme.text },
     headerRight: { flexDirection: 'row', alignItems: 'center', gap: 10 },

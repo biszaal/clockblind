@@ -5,11 +5,14 @@ import { StatusBar } from 'expo-status-bar';
 import { useEffect } from 'react';
 import { useColorScheme } from 'react-native';
 
+import { track } from '@/analytics';
 import { SettingsProvider, useSettings } from '@/settings/SettingsProvider';
 import { fontAssets } from '@/ui/fonts';
 import { useTheme } from '@/ui/theme';
 
 SplashScreen.preventAutoHideAsync();
+// Once per cold start.
+track('app_opened');
 
 export default function RootLayout() {
   return (

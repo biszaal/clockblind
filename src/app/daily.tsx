@@ -1,6 +1,7 @@
 import { router } from 'expo-router';
 import { useEffect, useRef, useState } from 'react';
 
+import { errorBucket, track } from '@/analytics';
 import { DAILY_START_DATE } from '@/config';
 import { loadDailyRecords, recordDailyAttempt } from '@/storage';
 import { dailyNumber, dailyTargetMs, utcDateKey } from '@/timing';
@@ -28,6 +29,7 @@ export default function DailyRound() {
 
   const onStopped = async (elapsedMs: number) => {
     const outcome = await recordDailyAttempt({ dateKey, targetMs, elapsedMs, at: new Date().toISOString() });
+    track('daily_finished', { counted: outcome.counted, error_bucket: errorBucket(elapsedMs, targetMs) });
     if (!mounted.current) {
       return;
     }
@@ -50,6 +52,7 @@ export default function DailyRound() {
   return (
     <RoundStage
       label={alreadyCounted ? `${name} practice` : name}
+      mode="daily"
       onQuit={() => router.back()}
       onStopped={(ms) => void onStopped(ms)}
       targetMs={targetMs}

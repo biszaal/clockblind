@@ -1,6 +1,8 @@
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import { createContext, use, useEffect, useState, type ReactNode } from 'react';
 
+import { track } from '@/analytics';
+
 import { DEFAULT_SETTINGS, SETTINGS_KEY, parseSettings, type Settings } from './settings';
 
 type SettingsContextValue = {
@@ -28,6 +30,7 @@ export function SettingsProvider({ children }: { children: ReactNode }) {
   }, []);
 
   const setSetting = <K extends keyof Settings>(key: K, value: Settings[K]) => {
+    track('settings_changed', { setting: key === 'highContrast' ? 'contrast' : 'haptics' });
     setSettings((current) => {
       const next = { ...current, [key]: value };
       AsyncStorage.setItem(SETTINGS_KEY, JSON.stringify(next)).catch(() => {});
