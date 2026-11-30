@@ -1,0 +1,64 @@
+# Timing: what the clocks are based on
+
+Checked against the React Native 0.88.1 source in `node_modules` on 25 Nov 2026 (New Architecture / Fabric, the default). The Phase 1 spike confirms it on real phones; record the results in the Notion decision log.
+
+## `nativeEvent.timestamp` on a press event
+
+| Platform | Source | Base | Resolution |
+| --- | --- | --- | --- |
+| iOS | `RCTSurfaceTouchHandler.mm`: `RCTHighResTimeStampFromSeconds(uiTouch.timestamp)`, sent to JS by `BaseTouch.cpp` as `timeStamp.toDOMHighResTimeStamp()` | `UITouch.timestamp`: seconds since boot on the mach clock (stops during sleep), × 1000 | Fractional ms |
+| Android | `TouchEvent.kt`: `init(…, motionEvent.eventTime)`, sent by `TouchesHelper.kt` as `timestamp` | `MotionEvent.getEventTime()`: the `SystemClock.uptimeMillis()` base (CLOCK_MONOTONIC) | Whole ms |
+
+## `performance.now()`
+
+`NativePerformance::now()` returns `HighResTimeStamp::now()` (`ReactCommon/react/timing/primitives.h`). On Apple this reads the mach clock (`machAbsoluteTimeToSteadyClockTimePoint`). Elsewhere it is `std::chrono::steady_clock`, which is CLOCK_MONOTONIC on Android.
+
+## So
+
+- **The two clocks should share a base on both platforms**, which is why the spike can show a "handler delay" (performance.now() at the top of the handler minus the touch timestamp). If the spike shows a delay outside 0–5 s, it prints "n/c" (not comparable) instead of a number.
+- Elapsed from touch timestamps does not depend on when the JS handler runs, so JS-thread jank can't change the result. Elapsed from `performance.now()` does: it carries the difference between the stop and start handler delays. With "Busy JS" on, expect perf elapsed to be off by up to ~200 ms while native elapsed stays put.
+- Android timestamps are whole milliseconds, so expect about ±1 ms of quantisation in the native-vs-perf gap there.
+- Touch sampling and display latency happen before the timestamp is taken, and are about the same for both taps, so they mostly cancel out in elapsed time. There is no calibration step in the MVP.
+- Never use `Date.now()` for elapsed time: wall-clock time can jump (NTP, manual changes).
+
+## Phase 1 result (25 Nov 2026, real phones, 20 runs each)
+
+| Phone | Median gap | Worst gap | Handler delay |
+| --- | --- | --- | --- |
+| iPhone, iOS 27.2.1 | 3.0 ms | 90.1 ms | 14–21 ms |
+| Samsung SM-S948B, Android 37 | 2.3 ms | 114.4 ms | 4–10 ms |
+
+The clocks share a base on both phones. Decision: elapsed time comes from `nativeEvent.timestamp`, with no fallback.
+
+## Phase 2 rules, as built
+
+- **Stored value:** elapsed time is truncated to whole ms (`toWholeMs`) and stored. Every number on screen is derived from that stored value.
+- **Error and grade use the displayed time.** `displayErrorHundredths` takes the truncated display minus the target. A 10,009 ms stop shows 10.00, so on a 10.00 target it is "Dead on" with an error of 0.00, even though the raw error is +9 ms. The grade bands (Dead on, then ≤ 0.05, ≤ 0.10, ≤ 0.25, then Off) apply to this displayed error, so the +/- on screen always agrees with the grade. The raw ms error is kept for tie-breaks and future analytics.
+- **Personal best:** the smaller displayed error wins, the smaller raw ms error breaks a tie, and an exact tie keeps the older best. Bests are kept per target and visibility.
+- **Voids** (`src/timing/round.ts`):
+  - **too_fast:** a stop under 300 ms (a quick double tap).
+  - **background:** the app state is anything but `active` mid-run. That includes iOS `inactive` (control centre, notification centre, app switcher, an incoming call), because each of these can show a clock.
+  - **second_touch:** two fingers on the screen at once during a run, caught by the screen's `onTouchStart` and the button's `onPressIn` (`touches.length > 1`). A single stray tap elsewhere on the screen does not void, so an accidental brush doesn't cost a run.
+- **Peek** hides the digits on the UI thread once the display passes 3.00 s. **Blind** never mounts the running digits at all, so there is nothing that could flash.
+- **Debug log:** in development builds, each stop logs `[round] raw … ms -> stored … ms -> shows …` to the Metro console.
+
+All three modes (solo, daily, party) run a round through the same `src/ui/RoundStage.tsx`, so the rules above apply everywhere.
+
+## Phase 3 rules, as built
+
+**Daily target** (`src/timing/daily.ts`)
+
+- **Seed:** FNV-1a then the murmur3 finaliser over `clockblind-daily-YYYY-MM-DD`, using the UTC date. That gives 3.00–15.00 s in whole hundredths (1,201 possible values). It is plain 32-bit integer maths, so every phone computes the same number. Golden values are pinned in `__tests__/timing/daily.test.ts`; never change the algorithm.
+- **Reroll:** if a day's hash equals the previous day's raw target, a fixed reroll seed (`…-reroll`) is used, so the target never repeats two days running. This affects about 1 day in 1,200. The first is 2027-09-25, and the test checks ten years.
+- **Counting:** always Blind. The first finished (not voided) attempt of a UTC day counts; later ones are labelled Practice. The UTC date is fixed when the daily screen opens.
+- **Daily number:** #1 is `DAILY_START_DATE` in `src/config.ts`. It is a placeholder (2026-11-25) that Bishal sets at launch; dates before it show no number.
+- **Streak:** consecutive UTC days with a counted daily, ending today. It stays alive through today if yesterday was played.
+- **Honour system:** changing the phone's date changes the target. This was accepted for the MVP.
+
+**Party** (`src/party/party.ts`)
+
+- **Turn flow:** pass, then play, then locked in, repeated for each player, then the reveal. The result is never on screen before the reveal: the round screen is replaced by "Locked in" in the same render, and the running display is reset rather than frozen on the result.
+- **Retry:** a voided turn gets one retry. A second void records no time, and that player is listed last as "No time".
+- **Ranking:** by absolute whole-ms error, closest first. Equal ms share a place (1, 1, 3), and early and late count the same. Because ranking is per ms, the reveal shows the error to the millisecond (`+0.009 s`); times are still truncated to 0.01 s.
+- **Rematch:** keeps the same players and visibility, with a new random target from 3.00–15.00 s that is never the same as the last one. "Change players" goes back to setup with the names still filled in.
+- **Names:** kept only in memory and route params. They are never written to storage or analytics. Party rounds are not saved to history.

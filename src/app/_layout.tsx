@@ -1,0 +1,41 @@
+import { useFonts } from 'expo-font';
+import { Stack } from 'expo-router';
+import * as SplashScreen from 'expo-splash-screen';
+import { StatusBar } from 'expo-status-bar';
+import { useEffect } from 'react';
+import { useColorScheme } from 'react-native';
+
+import { fontAssets } from '@/ui/fonts';
+import { useTheme } from '@/ui/theme';
+
+SplashScreen.preventAutoHideAsync();
+
+export default function RootLayout() {
+  const [fontsLoaded, fontError] = useFonts(fontAssets);
+  const theme = useTheme();
+  const scheme = useColorScheme();
+  const ready = fontsLoaded || fontError !== null;
+
+  useEffect(() => {
+    if (ready) {
+      SplashScreen.hideAsync();
+    }
+  }, [ready]);
+
+  if (!ready) {
+    return null;
+  }
+
+  return (
+    <>
+      <StatusBar style={scheme === 'light' ? 'dark' : 'light'} />
+      <Stack screenOptions={{ headerShown: false, contentStyle: { backgroundColor: theme.ground } }}>
+        {/* No swipe-back mid-round or from a result: leave with the explicit buttons. */}
+        <Stack.Screen name="round" options={{ gestureEnabled: false }} />
+        <Stack.Screen name="daily" options={{ gestureEnabled: false }} />
+        <Stack.Screen name="result" options={{ gestureEnabled: false }} />
+        <Stack.Screen name="party/play" options={{ gestureEnabled: false }} />
+      </Stack>
+    </>
+  );
+}

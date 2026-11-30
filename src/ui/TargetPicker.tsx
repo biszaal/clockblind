@@ -1,0 +1,117 @@
+import { useState } from 'react';
+import { Pressable, StyleSheet, Text, TextInput, View } from 'react-native';
+
+import { DEFAULT_TARGET_MS, PRESET_TARGETS_MS, formatHundredths, parseTargetInput } from '@/timing';
+
+import { useTheme, type Palette } from './theme';
+import { type } from './type';
+
+type Choice = number | 'custom';
+
+/** Target choice state: a preset (5.00 / 10.00 / 15.00) or a custom 1.00–60.00 typed by the player. */
+export function useTargetChoice(initialMs: number = DEFAULT_TARGET_MS) {
+  const [choice, setChoice] = useState<Choice>(initialMs);
+  const [customText, setCustomText] = useState('');
+  const custom = choice === 'custom' ? parseTargetInput(customText) : null;
+  const targetMs = choice === 'custom' ? (custom?.ok ? custom.ms : null) : choice;
+  const customError = custom && !custom.ok && customText.trim() !== '' ? custom.error : null;
+  return { choice, setChoice, customText, setCustomText, targetMs, customError };
+}
+
+type Props = { state: ReturnType<typeof useTargetChoice>; onSubmit?: () => void };
+
+export function TargetPicker({ state, onSubmit }: Props) {
+  const theme = useTheme();
+  const styles = makeStyles(theme);
+  const { choice, setChoice, customText, setCustomText, customError } = state;
+
+  return (
+    <View>
+      <Text style={styles.eyebrow}>Target</Text>
+      <View accessibilityRole="radiogroup" style={styles.chips}>
+        {PRESET_TARGETS_MS.map((ms) => (
+          <Chip key={ms} label={formatHundredths(ms)} mono onPress={() => setChoice(ms)} selected={choice === ms} styles={styles} />
+        ))}
+        <Chip label="Custom" onPress={() => setChoice('custom')} selected={choice === 'custom'} styles={styles} />
+      </View>
+
+      {choice === 'custom' ? (
+        <View style={styles.field}>
+          <Text nativeID="custom-target-label" style={styles.fieldLabel}>
+            Custom target in seconds, 1.00 to 60.00
+          </Text>
+          <TextInput
+            accessibilityLabelledBy="custom-target-label"
+            autoFocus
+            inputMode="decimal"
+            keyboardType="decimal-pad"
+            maxLength={5}
+            onChangeText={setCustomText}
+            onSubmitEditing={onSubmit}
+            placeholder="7.25"
+            placeholderTextColor={theme.muted}
+            returnKeyType="go"
+            style={[styles.input, customError ? styles.inputError : null]}
+            value={customText}
+          />
+          <Text style={customError ? styles.error : styles.helper}>
+            {customError ?? 'Up to two decimals, like a stopwatch.'}
+          </Text>
+        </View>
+      ) : null}
+    </View>
+  );
+}
+
+type ChipProps = {
+  label: string;
+  selected: boolean;
+  onPress: () => void;
+  mono?: boolean;
+  styles: ReturnType<typeof makeStyles>;
+};
+
+function Chip({ label, selected, onPress, mono = false, styles }: ChipProps) {
+  return (
+    <Pressable
+      accessibilityLabel={mono ? `${label} seconds` : label}
+      accessibilityRole="radio"
+      accessibilityState={{ checked: selected }}
+      onPress={onPress}
+      style={({ pressed }) => [styles.chip, selected ? styles.chipSelected : styles.chipIdle, pressed && styles.pressed]}>
+      <Text style={[mono ? styles.chipMono : styles.chipText, selected ? styles.chipLabelSelected : styles.chipLabelIdle]}>
+        {label}
+      </Text>
+    </Pressable>
+  );
+}
+
+const makeStyles = (theme: Palette) =>
+  StyleSheet.create({
+    eyebrow: { ...type.eyebrow, color: theme.muted, marginBottom: 12 },
+    chips: { flexDirection: 'row', gap: 8 },
+    chip: { flex: 1, minHeight: 52, borderRadius: 14, alignItems: 'center', justifyContent: 'center', borderWidth: 1 },
+    chipIdle: { borderColor: theme.lineStrong },
+    chipSelected: { backgroundColor: theme.text, borderColor: theme.text },
+    chipMono: { fontFamily: type.value.fontFamily, fontSize: 17 },
+    chipText: { fontFamily: type.heading.fontFamily, fontSize: 15 },
+    chipLabelIdle: { color: theme.text },
+    chipLabelSelected: { color: theme.ground },
+    pressed: { opacity: 0.7 },
+    field: { marginTop: 20, gap: 8 },
+    fieldLabel: { ...type.caption, color: theme.text },
+    input: {
+      minHeight: 56,
+      paddingHorizontal: 16,
+      borderRadius: 14,
+      borderWidth: 1,
+      borderColor: theme.lineStrong,
+      color: theme.text,
+      fontFamily: type.value.fontFamily,
+      fontSize: 22,
+    },
+    // Errors stay neutral: the one accent (green) would read as success.
+    inputError: { borderColor: theme.text, borderWidth: 2 },
+    helper: { ...type.caption, color: theme.muted },
+    error: { ...type.caption, fontFamily: type.heading.fontFamily, color: theme.text },
+  });
