@@ -1,7 +1,7 @@
-import * as Haptics from 'expo-haptics';
 import { useEffect, useEffectEvent, useRef, useState } from 'react';
 import { AppState, StyleSheet, Text, View, type AppStateStatus, type GestureResponderEvent } from 'react-native';
 
+import { finishedAnalytics, targetBucket, track, type Mode } from '@/analytics';
 import {
   PEEK_SHOWN_MS,
   formatHundredths,
@@ -14,6 +14,7 @@ import {
 } from '@/timing';
 
 import { Badge } from './Badge';
+import { useHaptics } from './haptics';
 import { HiddenDigits } from './HiddenDigits';
 import { CloseIcon } from './icons';
 import { IconButton } from './IconButton';
@@ -26,6 +27,7 @@ import { type } from './type';
 import { useRunningClock } from './useRunningClock';
 
 type Props = {
+  mode: Mode;
   targetMs: number;
   visibility: Visibility;
   /** Small label before the target, e.g. "Solo", "Daily #12", "Mirela". */
@@ -44,10 +46,11 @@ type Props = {
  * start and stop on finger down, elapsed from touch timestamps only, and a void
  * for under 300 ms, leaving the foreground, or a second finger.
  */
-export function RoundStage({ targetMs, visibility, label, onStopped, onVoided, onQuit, hideResult = false, voidNote }: Props) {
+export function RoundStage({ mode, targetMs, visibility, label, onStopped, onVoided, onQuit, hideResult = false, voidNote }: Props) {
   const theme = useTheme();
   const styles = makeStyles(theme);
   const clock = useRunningClock();
+  const haptics = useHaptics();
   const [state, setState] = useState<RoundState>(initialRound);
   // The reducer runs synchronously in the touch handler, so a second event in
   // the same frame sees the new state.
@@ -63,9 +66,14 @@ export function RoundStage({ targetMs, visibility, label, onStopped, onVoided, o
     setState(next);
     if (next.status === 'running') {
       clock.start();
+      track({
+        name: 'round_started',
+        properties: { mode, visibility, target_bucket: targetBucket(mode, targetMs) },
+      });
     } else if (next.status === 'voided') {
       clock.reset();
-      Haptics.notificationAsync(Haptics.NotificationFeedbackType.Warning).catch(() => {});
+      haptics.warn();
+      track({ name: 'round_voided', properties: { mode, reason: next.reason } });
       onVoided?.(next.reason);
     } else if (next.status === 'stopped') {
       if (__DEV__ && previous.status === 'running' && event.type === 'press') {
@@ -79,7 +87,11 @@ export function RoundStage({ targetMs, visibility, label, onStopped, onVoided, o
       } else {
         clock.stop(next.elapsedMs);
       }
-      Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light).catch(() => {});
+      haptics.tick();
+      track({
+        name: 'round_finished',
+        properties: { mode, visibility, ...finishedAnalytics(next.elapsedMs, targetMs) },
+      });
       onStopped(next.elapsedMs);
     }
   };

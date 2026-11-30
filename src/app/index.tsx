@@ -14,8 +14,10 @@ import {
   utcDateKey,
 } from '@/timing';
 import { Button } from '@/ui/Button';
-import { ChevronIcon } from '@/ui/icons';
+import { ChevronIcon, SlidersIcon } from '@/ui/icons';
+import { IconButton } from '@/ui/IconButton';
 import { VISIBILITY_LABEL } from '@/ui/labels';
+import { Mark } from '@/ui/Mark';
 import { Screen } from '@/ui/Screen';
 import { useTheme, type Palette } from '@/ui/theme';
 import { type } from '@/ui/type';
@@ -57,12 +59,20 @@ export default function Home() {
     <Screen>
       <ScrollView contentContainerStyle={styles.content} showsVerticalScrollIndicator={false}>
         <View style={styles.header}>
-          <Text style={styles.wordmark}>Clockblind</Text>
-          {__DEV__ ? (
-            <Pressable accessibilityRole="button" hitSlop={12} onPress={() => router.push('/spike')}>
-              <Text style={styles.devLink}>Timing spike</Text>
-            </Pressable>
-          ) : null}
+          <View style={styles.brand}>
+            <Mark accent={theme.accent} color={theme.text} ground={theme.ground} size={30} />
+            <Text style={styles.wordmark}>Clockblind</Text>
+          </View>
+          <View style={styles.headerRight}>
+            {__DEV__ ? (
+              <Pressable accessibilityRole="button" hitSlop={12} onPress={() => router.push('/spike')}>
+                <Text style={styles.devLink}>Spike</Text>
+              </Pressable>
+            ) : null}
+            <IconButton accessibilityLabel="Settings" onPress={() => router.push('/settings')}>
+              <SlidersIcon color={theme.text} knob={theme.surface} />
+            </IconButton>
+          </View>
         </View>
 
         <View style={styles.daily}>
@@ -85,7 +95,7 @@ export default function Home() {
           </Text>
           <View style={styles.cta}>
             {today ? (
-              <Button label="Practice the daily" onPress={() => router.push('/daily')} variant="secondary" />
+              <Button label="Practise the daily" onPress={() => router.push('/daily')} variant="secondary" />
             ) : (
               <Button label="Play the daily" onPress={() => router.push('/daily')} variant="accent" />
             )}
@@ -153,6 +163,8 @@ const makeStyles = (theme: Palette) =>
   StyleSheet.create({
     content: { paddingBottom: 24 },
     header: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', minHeight: 44 },
+    brand: { flexDirection: 'row', alignItems: 'center', gap: 10 },
+    headerRight: { flexDirection: 'row', alignItems: 'center', gap: 16 },
     wordmark: { ...type.wordmark, color: theme.text },
     devLink: { ...type.caption, color: theme.muted },
     daily: { marginTop: 32, gap: 12 },

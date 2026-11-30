@@ -62,3 +62,36 @@ All three modes (solo, daily, party) run a round through the same `src/ui/RoundS
 - **Ranking:** by absolute whole-ms error, closest first. Equal ms share a place (1, 1, 3), and early and late count the same. Because ranking is per ms, the reveal shows the error to the millisecond (`+0.009 s`); times are still truncated to 0.01 s.
 - **Rematch:** keeps the same players and visibility, with a new random target from 3.00–15.00 s that is never the same as the last one. "Change players" goes back to setup with the names still filled in.
 - **Names:** kept only in memory and route params. They are never written to storage or analytics. Party rounds are not saved to history.
+
+## Phase 4: sharing, settings and accessibility, as built
+
+**Share card** (`src/share/`)
+
+- **Capture:** the card is laid out off-screen at exactly `1080 / PixelRatio` dp wide, so react-native-view-shot captures a pixel-exact 1080 × 1920 PNG (9:16) on every phone. It then goes to the system share sheet through expo-sharing. Closing the sheet is not treated as an error, and the temp PNG is always released (`releaseCapture`) afterwards.
+- **Solo and daily card:** the result in large digits, the error ("+0.04 s late on 8.37" or "Dead on 10.00"), the grade, a visibility badge, "Solo", "Daily #N" or "Daily #N · Practice", the app name and a challenge line. It always uses the dark brand palette, whatever the phone's theme.
+- **Party card:** the ranked list with the names players typed. Those names only leave the phone if the group chooses to share.
+- **No URL yet:** `STORE_URL` in `src/config.ts` is empty until real store links exist.
+
+**Settings** (`src/app/settings.tsx`, stored under `clockblind:settings:v1`)
+
+- **Haptics:** on by default. Every haptic goes through `useHaptics`.
+- **High contrast:** off by default. It swaps in `highContrastDark` and `highContrastLight`.
+- **No sound setting:** the MVP plays no sounds, so there is nothing to switch. That is the “sound off by default” decision.
+- **Privacy policy:** `PRIVACY_POLICY_URL` is empty until the note in `docs/PRIVACY.md` is hosted. Settings opens an in-app copy of that note in the meantime, and opens the hosted page once the constant is set.
+- **Version** comes from `app.json`.
+- **Reset my stats** asks for confirmation, then clears bests, history and daily records. Settings are kept.
+
+**Accessibility**
+
+- All text scales with the system font size except the big timer and result digits (`allowFontScaling={false}`, and results shrink to fit). The share card is fixed size.
+- The main button has an accessibility label ("Start the clock" or "Stop the clock") and the hint "Counts the moment you touch".
+- The main button sits in a fixed slot at the bottom of the round screen, so it is in the same place every round.
+
+## Phase 5: analytics, as built
+
+**PostHog** (`src/analytics/`)
+
+- **Stub:** if `EXPO_PUBLIC_POSTHOG_API_KEY` or `EXPO_PUBLIC_POSTHOG_HOST` is missing, PostHog is never constructed and no event is sent. The host is not guessed.
+- **Replay and autocapture:** `enableSessionReplay` is false, and the app does not use `PostHogProvider` (that provider is what turns on touch and screen capture). Lifecycle events are off. A `before_send` hook drops any event that is not on the allowlist, and strips names and device-name identifiers. The project `token` property is kept because PostHog ingest rejects events without it.
+- **Allowlist:** `app_opened`, `round_started`, `round_finished`, `round_voided`, `party_finished`, `daily_finished`, `share_opened`, `settings_changed`. Error bands use the displayed hundredths, so a 10,009 ms stop on a 10.00 target is band `0`. No exact times, no names, no free text.
+- **Not sent:** person profiles, feature flags, GeoIP lookup, push tokens, session replay. The session-replay package is not installed.
