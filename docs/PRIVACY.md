@@ -1,0 +1,67 @@
+# Clockblind privacy note
+
+English (UK). This is the note to host before store submission, and the source for the App Store privacy details and the Play Data safety form. The in-app screen (Settings → Privacy policy) says the same things in short. `PRIVACY_POLICY_URL` in `src/config.ts` is empty until this page has a public URL. Paste that URL into App Store Connect and Play Console, then into the constant, so the app opens the hosted page.
+
+Clockblind is published by Bishal (`com.biszaal.clockblind`).
+
+## What the app does with information
+
+Clockblind is a stop-the-clock game. It has no account, no ads and no server of its own. Scores are not sold, and there is no online leaderboard.
+
+**On the phone.** Solo bests, the last 50 attempts, daily results, the streak and settings are stored on the device with AsyncStorage. Reset my stats deletes the scores and leaves settings as they are. Uninstalling the app deletes them.
+
+**Party names.** Names typed for a party stay in memory until that party ends. They are not written to storage and they are not included in analytics. They appear on a shared picture only if the group chooses to share it.
+
+**Share card.** Sharing uses the system share sheet. Clockblind does not upload the picture itself. The picture can include a party name because the group asked to share that card.
+
+**Daily target.** The target is computed on the phone from the UTC date. Changing the phone’s date changes the target. Nothing about the daily is checked online.
+
+**Analytics, when a key is set.** A store build can send anonymous events to [PostHog](https://posthog.com) (the host in `EXPO_PUBLIC_POSTHOG_HOST`, either the EU or the US project). The events are only:
+
+- `app_opened`
+- `round_started` — mode, clock visibility, and a target band (`10`, `5`, `15`, `custom` or `daily`)
+- `round_finished` — mode, visibility, an error band and early / late / exact
+- `round_voided` — mode and the reason (background, too fast, second touch)
+- `party_finished` — how many players, not their names
+- `daily_finished` — whether the attempt counted, and an error band
+- `share_opened` — which card
+- `settings_changed` — haptics or high contrast
+
+The error band is `0`, within 0.05 s, within 0.10 s, within 0.25 s, or further. The exact time is not sent. Session replay is off. Automatic capture of touches, screens and app-lifecycle events is off. The SDK is set so PostHog does not turn the IP address into a location. Feature flags and person profiles are off. PostHog still receives the connection in order to accept the event, and it stores an anonymous id that the SDK creates on the phone. That id is not the advertising id, and the app does not use Apple’s tracking prompt.
+
+**When no key is set.** If `EXPO_PUBLIC_POSTHOG_API_KEY` or `EXPO_PUBLIC_POSTHOG_HOST` is missing, the app does not start PostHog and sends nothing. Development builds are in that state until the variables are set in EAS.
+
+**Sounds, ads, purchases.** The app plays no sounds. There are no ads and no purchases.
+
+## App Store privacy details
+
+Answer the nutrition labels from the production build, which is intended to have PostHog on. If you ship a build with no key, say that the app collects no data.
+
+Data is not linked to identity (there is no account) and is not used for tracking as Apple defines it (no advertising id, no data shared with data brokers).
+
+| Category | Type | Used for |
+| --- | --- | --- |
+| Product interaction | Product interaction | Analytics. The allowlisted events above. |
+| Identifiers | Device ID | Analytics. The random PostHog id stored on the phone. Not the advertising identifier. |
+
+Do not declare contact info, location, purchases, browsing history, or crash data. This build does not turn exception autocapture on.
+
+## Play Data safety
+
+| Question | Answer |
+| --- | --- |
+| Does the app collect or share any of the required user data types? | Yes, in a store build with PostHog configured. No, in a build with no key. |
+| App interactions | Collected, not shared. Analytics. Not optional for the player. Stored by PostHog. |
+| Device or other IDs | Collected, not shared. The random analytics id. Not the advertising id. |
+| Sold | No |
+| Shared (transferred for a third party’s own use) | No. PostHog processes the events for Clockblind. |
+| Encrypted in transit | Yes (HTTPS) |
+| Users can request deletion | Deleting the app removes the on-device copy. PostHog events are anonymous. There is no account to delete. Say so in the form. |
+
+No location, no financial info, no messages, no photos collected by the app (the share sheet is the operating system’s), no files, no calendar, no contacts, no health data.
+
+## Before you submit
+
+1. Host this note and set `PRIVACY_POLICY_URL`.
+2. Set `EXPO_PUBLIC_POSTHOG_API_KEY` and `EXPO_PUBLIC_POSTHOG_HOST` in the EAS production environment, or update both forms to say no data is collected.
+3. In the PostHog project, leave session replay off. The app also forces it off.

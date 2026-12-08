@@ -60,7 +60,8 @@ export default function SettingsScreen() {
 
         <Text style={[styles.eyebrow, styles.section]}>Your data</Text>
         <Text style={styles.body}>
-          No account and no ads. Your scores, bests and streak stay on this phone. Party names are never saved.
+          No account and no ads. Your scores, bests and streak stay on this phone. Party names are never saved. If this
+          build has analytics on, it sends anonymous play events only: no names and no exact times.
         </Text>
         <View style={styles.reset}>
           <Button label={cleared ? 'Stats cleared' : 'Reset my stats'} onPress={confirmReset} variant="secondary" />
@@ -68,20 +69,19 @@ export default function SettingsScreen() {
 
         <Text style={[styles.eyebrow, styles.section]}>About</Text>
         <View style={styles.group}>
-          {PRIVACY_POLICY_URL ? (
-            <Pressable
-              accessibilityRole="link"
-              onPress={() => void WebBrowser.openBrowserAsync(PRIVACY_POLICY_URL)}
-              style={({ pressed }) => [styles.row, pressed && styles.pressed]}>
-              <Text style={styles.rowLabel}>Privacy policy</Text>
-              <ChevronIcon color={theme.muted} direction="right" />
-            </Pressable>
-          ) : (
-            <View style={styles.row}>
-              <Text style={styles.rowLabel}>Privacy policy</Text>
-              <Text style={styles.rowValue}>Coming before launch</Text>
-            </View>
-          )}
+          <Pressable
+            accessibilityRole="link"
+            onPress={() => {
+              if (PRIVACY_POLICY_URL) {
+                void WebBrowser.openBrowserAsync(PRIVACY_POLICY_URL);
+              } else {
+                router.push('/privacy');
+              }
+            }}
+            style={({ pressed }) => [styles.row, pressed && styles.pressed]}>
+            <Text style={styles.rowLabel}>Privacy policy</Text>
+            <ChevronIcon color={theme.muted} direction="right" />
+          </Pressable>
           <View style={styles.row}>
             <Text style={styles.rowLabel}>Version</Text>
             <Text style={styles.rowValue}>{version}</Text>
