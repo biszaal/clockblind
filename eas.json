@@ -33,5 +33,12 @@
         "buildType": "app-bundle"
       }
     }
+  },
+  "submit": {
+    "production": {
+      "ios": {
+        "appleTeamId": "HG4G2ZMGV8"
+      }
+    }
   }
 }
