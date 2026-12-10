@@ -41,6 +41,21 @@ private const val NEWLINE = '\n'.code.toByte()
  */
 private fun linkNow(): Double = System.nanoTime() / 1e6
 
+/** A player's connect in progress: resolve, then socket connect. Settles once. */
+private class PendingConnect(private val promise: Promise) {
+  private val settled = AtomicBoolean(false)
+  @Volatile var resolveListener: NsdManager.ResolveListener? = null
+  @Volatile var socket: Socket? = null
+
+  fun resolve() {
+    if (settled.compareAndSet(false, true)) promise.resolve()
+  }
+
+  fun reject(message: String, cause: Throwable? = null) {
+    if (settled.compareAndSet(false, true)) promise.reject("ERR_CONNECT", message, cause)
+  }
+}
+
 private class Peer(val id: String, val socket: Socket) {
   val closed = AtomicBoolean(false)
   val writer: ExecutorService = Executors.newSingleThreadExecutor()
@@ -66,8 +81,8 @@ class ClockblindLinkModule : Module() {
   private val hosts = ConcurrentHashMap<String, NsdServiceInfo>()
   private val peers = ConcurrentHashMap<String, Peer>()
   private val nextPeerNumber = AtomicInteger(1)
-  /** Bumped by every connect and disconnect, so a stale connect gives up. */
-  private val connectAttempt = AtomicInteger(0)
+  /** The player's connect in progress, guarded by [lock]. */
+  private var pendingConnect: PendingConnect? = null
 
   private val context: Context
     get() = requireNotNull(appContext.reactContext) { "React context is not available" }
@@ -336,56 +351,113 @@ class ClockblindLinkModule : Module() {
       promise.reject("ERR_UNKNOWN_HOST", "No host with id $hostId", null)
       return
     }
-    val attempt = connectAttempt.incrementAndGet()
-    peers[HOST_PEER_ID]?.let { close(it) }
-    @Suppress("DEPRECATION")
-    nsd.resolveService(info, object : NsdManager.ResolveListener {
+    disconnect()
+    val pending = PendingConnect(promise)
+    synchronized(lock) { pendingConnect = pending }
+    // One deadline for resolve and socket connect together: NSD can stop
+    // calling back, for example when the host vanishes mid-resolve.
+    Handler(Looper.getMainLooper()).postDelayed({
+      cancelConnect("Timed out connecting to the host", only = pending)
+    }, CONNECT_TIMEOUT_MS.toLong())
+    val listener = object : NsdManager.ResolveListener {
       override fun onResolveFailed(serviceInfo: NsdServiceInfo, errorCode: Int) {
-        promise.reject("ERR_CONNECT", "Could not resolve the host ($errorCode)", null)
+        if (takeConnect(pending)) {
+          pending.reject("Could not resolve the host ($errorCode)")
+        }
       }
 
       override fun onServiceResolved(serviceInfo: NsdServiceInfo) {
         val address = addressOf(serviceInfo)
         if (address == null) {
-          promise.reject("ERR_CONNECT", "The host has no address", null)
+          if (takeConnect(pending)) pending.reject("The host has no address")
           return
         }
         thread(name = "clockblind-link-connect", isDaemon = true) {
-          openHostConnection(address, serviceInfo.port, attempt, promise)
+          openHostConnection(pending, address, serviceInfo.port)
         }
       }
-    })
+    }
+    pending.resolveListener = listener
+    try {
+      @Suppress("DEPRECATION")
+      nsd.resolveService(info, listener)
+    } catch (e: IllegalArgumentException) {
+      if (takeConnect(pending)) pending.reject("Could not resolve the host: ${e.message}", e)
+    }
   }
 
-  private fun openHostConnection(address: InetAddress, port: Int, attempt: Int, promise: Promise) {
+  private fun openHostConnection(pending: PendingConnect, address: InetAddress, port: Int) {
     val socket = Socket()
+    pending.socket = socket
+    // Set the socket before this check, so a cancel either sees it or we see the cancel.
+    if (synchronized(lock) { pendingConnect !== pending }) {
+      closeQuietly(socket)
+      return
+    }
     try {
       socket.tcpNoDelay = true
       socket.connect(InetSocketAddress(address, port), CONNECT_TIMEOUT_MS)
     } catch (e: IOException) {
-      try {
-        socket.close()
-      } catch (_: IOException) {
-      }
-      promise.reject("ERR_CONNECT", "Could not connect to the host: ${e.message}", e)
+      closeQuietly(socket)
+      if (takeConnect(pending)) pending.reject("Could not connect to the host: ${e.message}", e)
       return
     }
     synchronized(lock) {
-      if (connectAttempt.get() != attempt) {
-        socket.close()
-        promise.reject("ERR_CONNECT", "Connect was cancelled", null)
+      if (pendingConnect !== pending) {
+        closeQuietly(socket)
         return
       }
+      pendingConnect = null
       startPeer(HOST_PEER_ID, socket)
     }
-    promise.resolve()
+    pending.resolve()
+  }
+
+  /** Ends [pending] if it is still the current connect. */
+  private fun takeConnect(pending: PendingConnect): Boolean =
+    synchronized(lock) {
+      if (pendingConnect !== pending) return false
+      pendingConnect = null
+      true
+    }
+
+  /**
+   * Rejects the connect in progress (only if it is [only], when given), stops
+   * its resolve where the platform allows, and closes its half-open socket.
+   */
+  private fun cancelConnect(reason: String, only: PendingConnect? = null) {
+    val pending = synchronized(lock) {
+      val current = pendingConnect
+      if (current == null || (only != null && current !== only)) return
+      pendingConnect = null
+      current
+    }
+    if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.UPSIDE_DOWN_CAKE) {
+      pending.resolveListener?.let {
+        try {
+          nsd.stopServiceResolution(it)
+        } catch (_: IllegalArgumentException) {
+          // Resolve already finished.
+        } catch (_: IllegalStateException) {
+        }
+      }
+    }
+    pending.socket?.let { closeQuietly(it) }
+    pending.reject(reason)
   }
 
   private fun disconnect() {
-    // Under the lock, so a connect that is about to finish either sees the new
-    // attempt number or has already added its peer for us to close.
-    synchronized(lock) { connectAttempt.incrementAndGet() }
+    // A connect that is about to finish either sees the cancel under the lock
+    // or has already added its peer for us to close.
+    cancelConnect("Connect was cancelled")
     peers[HOST_PEER_ID]?.let { close(it) }
+  }
+
+  private fun closeQuietly(socket: Socket) {
+    try {
+      socket.close()
+    } catch (_: IOException) {
+    }
   }
 
   @Suppress("DEPRECATION")

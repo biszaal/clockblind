@@ -7,6 +7,8 @@ private let hostPeerId = "host"
 /// A frame longer than this without a newline closes the connection.
 private let maxFrameBytes = 64 * 1024
 private let connectTimeoutSeconds = 10.0
+/// The listener can sit in `.waiting` while iOS shows the local network prompt.
+private let hostingStartTimeoutSeconds = 30.0
 
 /// Monotonic ms on the same base as `UITouch.timestamp × 1000` (seconds since
 /// boot on the mach clock) and `performance.now()`.
@@ -135,11 +137,6 @@ public class ClockblindLinkModule: Module {
       case .ready:
         self.hostingPromise?.resolve()
         self.hostingPromise = nil
-      case .waiting(let error) where self.hostingPromise != nil:
-        // Only fatal while starting; once up, a blip should not drop the players.
-        self.hostingPromise?.reject("ERR_HOSTING", "Hosting failed: \(error)")
-        self.hostingPromise = nil
-        self.stopHosting()
       case .failed(let error):
         self.hostingPromise?.reject("ERR_HOSTING", "Hosting failed: \(error)")
         self.hostingPromise = nil
@@ -154,6 +151,13 @@ public class ClockblindLinkModule: Module {
     self.listener = listener
     hostingPromise = promise
     listener.start(queue: queue)
+    // Waiting is not failure (it may be the permission prompt), but don't wait forever.
+    queue.asyncAfter(deadline: .now() + hostingStartTimeoutSeconds) { [weak self, weak listener] in
+      guard let self, let listener, self.listener === listener, let promise = self.hostingPromise else { return }
+      self.hostingPromise = nil
+      promise.reject("ERR_HOSTING", "Hosting did not start. Check Wi-Fi and local network access.")
+      self.stopHosting()
+    }
   }
 
   private func stopHosting() {
