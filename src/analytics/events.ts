@@ -16,6 +16,9 @@ export type AnalyticsEvents = {
   party_finished: { player_count: number };
   daily_finished: { counted: boolean; error_bucket: ErrorBucket };
   share_opened: { card: Mode };
+  /** Sheet opened for a result. `via` is the picture card or the plain-text fallback. */
+  result_shared: { card: Mode; via: 'image' | 'text' };
+  filming_mode_toggled: { enabled: boolean };
   settings_changed: { setting: 'haptics' | 'contrast' };
 };
 export type AnalyticsEvent = keyof AnalyticsEvents;
@@ -49,6 +52,8 @@ const ALLOWLIST: Record<AnalyticsEvent, Record<string, Check>> = {
   party_finished: { player_count: playerCount },
   daily_finished: { counted: oneOf([true, false]), error_bucket: oneOf(ERROR_BUCKETS) },
   share_opened: { card: oneOf(MODES) },
+  result_shared: { card: oneOf(MODES), via: oneOf(['image', 'text']) },
+  filming_mode_toggled: { enabled: oneOf([true, false]) },
   settings_changed: { setting: oneOf(['haptics', 'contrast']) },
 };
 

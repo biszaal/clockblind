@@ -4,12 +4,12 @@ import { ScrollView, StyleSheet, Text } from 'react-native';
 import { Screen } from '@/ui/Screen';
 import { ScreenHeader } from '@/ui/ScreenHeader';
 import { useTheme, type Palette } from '@/ui/theme';
-import { type } from '@/ui/type';
+import { useType } from '@/ui/type';
 
 /** In-app copy of the privacy note. The page to host for the stores is docs/PRIVACY.md. */
 export default function PrivacyScreen() {
   const theme = useTheme();
-  const styles = makeStyles(theme);
+  const styles = makeStyles(theme, useType());
 
   return (
     <Screen>
@@ -26,14 +26,15 @@ export default function PrivacyScreen() {
         <Text style={styles.heading}>Party names</Text>
         <Text style={styles.body}>
           Names you type for a party stay in memory until you leave that party. They are not saved and they are not
-          sent with analytics. They appear on a shared picture only if you choose to share it.
+          sent with analytics. They appear on a shared picture, or in the plain-text share, only if you choose to share.
         </Text>
         <Text style={styles.heading}>Analytics</Text>
         <Text style={styles.body}>
           A store build can send anonymous events to PostHog: that you opened the app, the mode and clock setting of a
           round, a coarse result band (not the exact time), a void reason, how many people were in a party, whether a
-          daily counted, that you opened the share sheet, and changes to haptics or high contrast. Session replay and
-          automatic capture are off. If this build has no PostHog key, none of that is sent.
+          daily counted, that you shared a result (a picture or plain text), and changes to haptics, high contrast or
+          filming mode. Filming mode does not use the camera or the microphone. Session replay and automatic capture
+          are off. If this build has no PostHog key, none of that is sent.
         </Text>
         <Text style={styles.heading}>The daily</Text>
         <Text style={styles.body}>
@@ -45,9 +46,9 @@ export default function PrivacyScreen() {
   );
 }
 
-const makeStyles = (theme: Palette) =>
+const makeStyles = (theme: Palette, text: ReturnType<typeof useType>) =>
   StyleSheet.create({
     content: { paddingTop: 28, paddingBottom: 24, gap: 12 },
-    heading: { ...type.heading, fontSize: 18, color: theme.text, marginTop: 12 },
-    body: { ...type.body, color: theme.muted },
+    heading: { ...text.heading, color: theme.text, marginTop: 12 },
+    body: { ...text.body, color: theme.muted },
   });

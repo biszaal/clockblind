@@ -67,8 +67,8 @@ All three modes (solo, daily, party) run a round through the same `src/ui/RoundS
 
 **Share card** (`src/share/`)
 
-- **Capture:** the card is laid out off-screen at exactly `1080 / PixelRatio` dp wide, so react-native-view-shot captures a pixel-exact 1080 × 1920 PNG (9:16) on every phone. It then goes to the system share sheet through expo-sharing. Closing the sheet is not treated as an error, and the temp PNG is always released (`releaseCapture`) afterwards.
-- **Solo and daily card:** the result in large digits, the error ("+0.04 s late on 8.37" or "Dead on 10.00"), the grade, a visibility badge, "Solo", "Daily #N" or "Daily #N · Practice", the app name and a challenge line. It always uses the dark brand palette, whatever the phone's theme.
+- **Capture:** the card is laid out off-screen at exactly `1080 / PixelRatio` dp wide, so react-native-view-shot captures a pixel-exact 1080 × 1920 PNG (9:16) on every phone. It then goes to the system share sheet through expo-sharing. If the file cannot be shared, the React Native `Share` API opens the sheet with the same facts as plain text. Closing the sheet is not treated as an error, and the temp PNG is always released (`releaseCapture`) afterwards.
+- **Solo and daily card:** the challenge, the target, the stopped time, the miss in milliseconds, a short verdict, the error ("+0.04 s late on 8.37" or "Dead on 10.00"), the grade, a visibility badge, "Solo", "Daily #N" or "Daily #N · Practice", the UTC date, the app name and a challenge line. It always uses the dark brand palette, whatever the phone's theme. `STORE_URL` is printed only when it is not empty.
 - **Party card:** the ranked list with the names players typed. Those names only leave the phone if the group chooses to share.
 - **No URL yet:** `STORE_URL` in `src/config.ts` is empty until real store links exist.
 
@@ -76,6 +76,7 @@ All three modes (solo, daily, party) run a round through the same `src/ui/RoundS
 
 - **Haptics:** on by default. Every haptic goes through `useHaptics`.
 - **High contrast:** off by default. It swaps in `highContrastDark` and `highContrastLight`.
+- **Filming mode:** off by default. It hides extra controls and enlarges the clock and the result. It does not use the camera.
 - **No sound setting:** the MVP plays no sounds, so there is nothing to switch. That is the “sound off by default” decision.
 - **Privacy policy:** `PRIVACY_POLICY_URL` is empty until the note in `docs/PRIVACY.md` is hosted. Settings opens an in-app copy of that note in the meantime, and opens the hosted page once the constant is set.
 - **Version** comes from `app.json`.
@@ -93,5 +94,5 @@ All three modes (solo, daily, party) run a round through the same `src/ui/RoundS
 
 - **Stub:** if `EXPO_PUBLIC_POSTHOG_API_KEY` or `EXPO_PUBLIC_POSTHOG_HOST` is missing, PostHog is never constructed and no event is sent. The host is not guessed.
 - **Replay and autocapture:** `enableSessionReplay` is false, and the app does not use `PostHogProvider` (that provider is what turns on touch and screen capture). Lifecycle events are off. A `before_send` hook drops any event that is not on the allowlist, and strips names and device-name identifiers. The project `token` property is kept because PostHog ingest rejects events without it.
-- **Allowlist:** `app_opened`, `round_started`, `round_finished`, `round_voided`, `party_finished`, `daily_finished`, `share_opened`, `settings_changed`. Error bands use the displayed hundredths, so a 10,009 ms stop on a 10.00 target is band `0`. No exact times, no names, no free text.
+- **Allowlist:** `app_opened`, `round_started`, `round_finished`, `round_voided`, `party_finished`, `daily_finished`, `share_opened`, `result_shared`, `filming_mode_toggled`, `settings_changed`. Error bands use the displayed hundredths, so a 10,009 ms stop on a 10.00 target is band `0`. No exact times, no names, no free text. `result_shared` carries `card` and `via` (`image` or `text`). `filming_mode_toggled` carries `enabled`.
 - **Not sent:** person profiles, feature flags, GeoIP lookup, push tokens, session replay. The session-replay package is not installed.

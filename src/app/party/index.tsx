@@ -10,8 +10,9 @@ import { IconButton } from '@/ui/IconButton';
 import { Screen } from '@/ui/Screen';
 import { ScreenHeader } from '@/ui/ScreenHeader';
 import { TargetPicker, useTargetChoice } from '@/ui/TargetPicker';
+import { useLayout } from '@/ui/layout';
 import { useTheme, type Palette } from '@/ui/theme';
-import { type } from '@/ui/type';
+import { useType } from '@/ui/type';
 import { VisibilityPicker } from '@/ui/VisibilityPicker';
 
 /**
@@ -21,7 +22,7 @@ import { VisibilityPicker } from '@/ui/VisibilityPicker';
  */
 export default function PartySetup() {
   const theme = useTheme();
-  const styles = makeStyles(theme);
+  const styles = makeStyles(theme, useType(), useLayout().minTouch);
   const [names, setNames] = useState<string[]>(['', '']);
   const target = useTargetChoice();
   const [visibility, setVisibility] = useState<Visibility>('blind');
@@ -102,25 +103,25 @@ export default function PartySetup() {
   );
 }
 
-const makeStyles = (theme: Palette) =>
+const makeStyles = (theme: Palette, text: ReturnType<typeof useType>, minTouch: number) =>
   StyleSheet.create({
     fill: { flex: 1 },
     content: { paddingTop: 28, paddingBottom: 24 },
-    eyebrow: { ...type.eyebrow, color: theme.muted },
-    hint: { ...type.caption, color: theme.muted, marginTop: 6 },
+    eyebrow: { ...text.eyebrow, color: theme.muted },
+    hint: { ...text.caption, color: theme.muted, marginTop: 6 },
     players: { marginTop: 14, gap: 10 },
     playerRow: { flexDirection: 'row', alignItems: 'center', gap: 12 },
-    playerNumber: { ...type.value, width: 18, color: theme.muted },
+    playerNumber: { ...text.value, width: 18, color: theme.muted },
     input: {
       flex: 1,
-      minHeight: 52,
+      minHeight: Math.max(52, minTouch),
       paddingHorizontal: 16,
       borderRadius: 14,
       borderWidth: 1,
       borderColor: theme.lineStrong,
       color: theme.text,
-      fontFamily: type.body.fontFamily,
-      fontSize: 17,
+      fontFamily: text.body.fontFamily,
+      fontSize: Math.round(17 * ((text.body.fontSize ?? 16) / 16)),
     },
     addRow: { marginTop: 12 },
     section: { marginTop: 32 },

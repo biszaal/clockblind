@@ -5,6 +5,7 @@ import { formatHundredths } from '@/timing';
 
 import { fonts } from './fonts';
 import { HiddenDigits } from './HiddenDigits';
+import { clockFontSize, filmingTypeScale, useScreenFrame } from './layout';
 import { useTheme } from './theme';
 
 const AnimatedTextInput = Animated.createAnimatedComponent(TextInput);
@@ -21,6 +22,9 @@ type Props = {
  */
 export function RunningClock({ displayMs, hideAfterMs }: Props) {
   const theme = useTheme();
+  const frame = useScreenFrame(true);
+  const fontSize = clockFontSize(frame.contentWidth, filmingTypeScale(frame.layout.typeScale, frame.filming));
+  const height = Math.round(fontSize * (96 / 84));
   const peeking = hideAfterMs !== undefined;
   const limit = hideAfterMs ?? Number.POSITIVE_INFINITY;
 
@@ -35,7 +39,7 @@ export function RunningClock({ displayMs, hideAfterMs }: Props) {
     <View>
       {peeking ? (
         <Animated.View style={[styles.mask, maskStyle]}>
-          <HiddenDigits />
+          <HiddenDigits height={height} />
         </Animated.View>
       ) : null}
       <Animated.View style={digitsStyle}>
@@ -46,7 +50,7 @@ export function RunningClock({ displayMs, hideAfterMs }: Props) {
           defaultValue="0.00"
           editable={false}
           pointerEvents="none"
-          style={[styles.digits, { color: theme.text }]}
+          style={[styles.digits, { color: theme.text, height, fontSize, letterSpacing: fontSize * -0.04 }]}
           underlineColorAndroid="transparent"
         />
       </Animated.View>
@@ -54,15 +58,10 @@ export function RunningClock({ displayMs, hideAfterMs }: Props) {
   );
 }
 
-export const CLOCK_HEIGHT = 96;
-
 const styles = StyleSheet.create({
   digits: {
-    height: CLOCK_HEIGHT,
     fontFamily: fonts.monoSemibold,
-    fontSize: 84,
     fontVariant: ['tabular-nums'],
-    letterSpacing: -3,
     padding: 0,
   },
   mask: { ...StyleSheet.absoluteFill, justifyContent: 'center' },

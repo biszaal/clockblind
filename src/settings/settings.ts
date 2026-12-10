@@ -5,9 +5,11 @@
 export type Settings = {
   haptics: boolean;
   highContrast: boolean;
+  /** Hides extra controls and enlarges the clock and the result. No camera. */
+  filmingMode: boolean;
 };
 
-export const DEFAULT_SETTINGS: Settings = { haptics: true, highContrast: false };
+export const DEFAULT_SETTINGS: Settings = { haptics: true, highContrast: false, filmingMode: false };
 
 export const SETTINGS_KEY = 'clockblind:settings:v1';
 
@@ -25,5 +27,6 @@ export function parseSettings(raw: string | null): Settings {
   return {
     haptics: typeof stored.haptics === 'boolean' ? stored.haptics : DEFAULT_SETTINGS.haptics,
     highContrast: typeof stored.highContrast === 'boolean' ? stored.highContrast : DEFAULT_SETTINGS.highContrast,
+    filmingMode: typeof stored.filmingMode === 'boolean' ? stored.filmingMode : DEFAULT_SETTINGS.filmingMode,
   };
 }

@@ -1,6 +1,10 @@
+import { useMemo } from 'react';
 import type { TextStyle } from 'react-native';
 
+import { useSettings } from '@/settings/SettingsProvider';
+
 import { fonts } from './fonts';
+import { filmingTypeScale, scaleTextStyle, useLayout } from './layout';
 
 /** Type scale. Colour is applied where used, from the theme. */
 export const type = {
@@ -14,3 +18,25 @@ export const type = {
   /** Big result digits. Pair with allowFontScaling={false}. */
   display: { fontFamily: fonts.monoSemibold, fontSize: 96, letterSpacing: -4, fontVariant: ['tabular-nums'] },
 } satisfies Record<string, TextStyle>;
+
+export type TypeScale = typeof type;
+
+/** Tablet scale, and the filming boost when asked. System Dynamic Type still applies on top. */
+export function useType(options?: { filmingBoost?: boolean }): TypeScale {
+  const { typeScale } = useLayout();
+  const filming = useSettings().settings.filmingMode;
+  const scale = options?.filmingBoost ? filmingTypeScale(typeScale, filming) : typeScale;
+  return useMemo(
+    () => ({
+      wordmark: scaleTextStyle(type.wordmark, scale),
+      eyebrow: scaleTextStyle(type.eyebrow, scale),
+      title: scaleTextStyle(type.title, scale),
+      heading: scaleTextStyle(type.heading, scale),
+      body: scaleTextStyle(type.body, scale),
+      caption: scaleTextStyle(type.caption, scale),
+      value: scaleTextStyle(type.value, scale),
+      display: scaleTextStyle(type.display, scale),
+    }),
+    [scale],
+  );
+}

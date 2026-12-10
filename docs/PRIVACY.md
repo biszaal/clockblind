@@ -10,9 +10,9 @@ Clockblind is a stop-the-clock game. It has no account, no ads and no server of 
 
 **On the phone.** Solo bests, the last 50 attempts, daily results, the streak and settings are stored on the device with AsyncStorage. Reset my stats deletes the scores and leaves settings as they are. Uninstalling the app deletes them.
 
-**Party names.** Names typed for a party stay in memory until that party ends. They are not written to storage and they are not included in analytics. They appear on a shared picture only if the group chooses to share it.
+**Party names.** Names typed for a party stay in memory until that party ends. They are not written to storage and they are not included in analytics. They appear on a shared picture, or in the plain-text share, only if the group chooses to share it.
 
-**Share card.** Sharing uses the system share sheet. Clockblind does not upload the picture itself. The picture can include a party name because the group asked to share that card.
+**Share card.** Sharing uses the system share sheet. Clockblind does not upload the picture itself. If the picture cannot be made, the same sheet opens with plain text instead. The picture or the text can include a party name because the group asked to share that result. Filming mode does not use the camera or the microphone. Players record with the system screen recorder, or with another phone.
 
 **Daily target.** The target is computed on the phone from the UTC date. Changing the phone’s date changes the target. Nothing about the daily is checked online.
 
@@ -24,7 +24,9 @@ Clockblind is a stop-the-clock game. It has no account, no ads and no server of 
 - `round_voided` — mode and the reason (background, too fast, second touch)
 - `party_finished` — how many players, not their names
 - `daily_finished` — whether the attempt counted, and an error band
-- `share_opened` — which card
+- `share_opened` — which card, when the picture sheet opens
+- `result_shared` — which card, and whether the share was a picture or plain text
+- `filming_mode_toggled` — on or off
 - `settings_changed` — haptics or high contrast
 
 The error band is `0`, within 0.05 s, within 0.10 s, within 0.25 s, or further. The exact time is not sent. Session replay is off. Automatic capture of touches, screens and app-lifecycle events is off. The SDK is set so PostHog does not turn the IP address into a location. Feature flags and person profiles are off. PostHog still receives the connection in order to accept the event, and it stores an anonymous id that the SDK creates on the phone. That id is not the advertising id, and the app does not use Apple’s tracking prompt.

@@ -30,7 +30,11 @@ export function SettingsProvider({ children }: { children: ReactNode }) {
   }, []);
 
   const setSetting = <K extends keyof Settings>(key: K, value: Settings[K]) => {
-    track('settings_changed', { setting: key === 'highContrast' ? 'contrast' : 'haptics' });
+    if (key === 'filmingMode') {
+      track('filming_mode_toggled', { enabled: value === true });
+    } else {
+      track('settings_changed', { setting: key === 'highContrast' ? 'contrast' : 'haptics' });
+    }
     setSettings((current) => {
       const next = { ...current, [key]: value };
       AsyncStorage.setItem(SETTINGS_KEY, JSON.stringify(next)).catch(() => {});
