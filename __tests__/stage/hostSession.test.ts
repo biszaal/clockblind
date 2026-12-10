@@ -126,6 +126,23 @@ describe('startRound', () => {
     expect(host.match()).toBeNull();
   });
 
+  it('runs with one player when minPlayers is 1', () => {
+    const t = new FakeTransport();
+    const host = new HostSession(t, globalThis, { minPlayers: 1 });
+    join(t, 'peer0', 'A');
+    host.startRound(TARGET, 'blind');
+    expect(rounds(t, 'peer0')).toHaveLength(1);
+    result(t, 'peer0', 1, null);
+    expect(host.round()?.open).toBe(false);
+  });
+
+  it('still refuses with nobody when minPlayers is 1', () => {
+    const t = new FakeTransport();
+    const host = new HostSession(t, globalThis, { minPlayers: 1 });
+    host.startRound(TARGET, 'blind');
+    expect(host.round()).toBeNull();
+  });
+
   it('refuses while a player has a weak sync, until it is fixed', () => {
     const { t, host } = lobby(['A']);
     join(t, 'peer1', 'B', false);

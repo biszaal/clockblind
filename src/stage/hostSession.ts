@@ -33,6 +33,11 @@ export type Clock = {
   clearTimeout(id: TimerId): void;
 };
 
+export type HostOptions = {
+  /** Fewest connected players a round needs. Defaults to `MIN_PLAYERS`; the sync check uses 1. */
+  minPlayers?: number;
+};
+
 export type HostPlayerStatus = 'waiting' | 'running' | 'locked' | 'no_time';
 export type HostPlayer = {
   id: PlayerId;
@@ -101,11 +106,14 @@ export class HostSession {
   private ended = false;
   private readonly listeners = new Set<() => void>();
   private readonly detach: (() => void)[];
+  private readonly minPlayers: number;
 
   constructor(
     private readonly t: Transport,
     private readonly clock: Clock = globalThis,
+    { minPlayers = MIN_PLAYERS }: HostOptions = {},
   ) {
+    this.minPlayers = minPlayers;
     this.detach = [t.onMessage(this.onMessage), t.onPeer(this.onPeer)];
   }
 
@@ -144,13 +152,13 @@ export class HostSession {
     return () => this.listeners.delete(cb);
   }
 
-  /** Does nothing unless at least two eligible players are connected and all of them synced well. */
+  /** Does nothing unless at least `minPlayers` (two by default) eligible players are connected and all of them synced well. */
   startRound(targetMs: number, visibility: Visibility): void {
     if (this.ended || this.current?.open || this.state?.winner || !isValidTargetMs(targetMs)) return;
     const all = this.state ? Object.keys(this.state.points) : this.list.map((p) => p.id);
     const ids = this.state ? eligiblePlayers(this.state, all) : all;
     const live = this.list.filter((p) => ids.includes(p.id) && p.peerId !== null);
-    if (live.length < MIN_PLAYERS || live.some((p) => !p.syncOk)) return;
+    if (live.length < this.minPlayers || live.some((p) => !p.syncOk)) return;
 
     this.state ??= newMatch(ids);
     const roundId = ++this.roundCount;

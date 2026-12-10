@@ -98,3 +98,23 @@ All three modes (solo, daily, party) run a round through the same `src/ui/RoundS
 - **Replay and autocapture:** `enableSessionReplay` is false, and the app does not use `PostHogProvider` (that provider is what turns on touch and screen capture). Lifecycle events are off. A `before_send` hook drops any event that is not on the allowlist, and strips names and device-name identifiers. The project `token` property is kept because PostHog ingest rejects events without it.
 - **Allowlist:** `app_opened`, `round_started`, `round_finished`, `round_voided`, `party_finished`, `daily_finished`, `share_opened`, `result_shared`, `filming_mode_toggled`, `settings_changed`. Error bands use the displayed hundredths, so a 10,009 ms stop on a 10.00 target is band `0`. No exact times, no names, no free text. `result_shared` carries `card` and `via` (`image` or `text`). `filming_mode_toggled` carries `enabled`.
 - **Not sent:** person profiles, feature flags, GeoIP lookup, push tokens, session replay. The session-replay package is not installed.
+
+## Stage sync check — how to run it
+
+The dev-only screen `src/app/stage-sync.tsx` (open `clockblind://stage-sync` in a development build) checks that Stage starts every device's clock at the same instant. Nothing in the real Stage UI is built until it passes.
+
+- **Setup:** an iPad as host plus at least one iPhone and one Android phone. Run it twice: once with everyone on the home Wi-Fi, then with the phones on the iPad's personal hotspot. Turn auto-lock off and brightness up on every device.
+- **On the iPad:** tap Host. **On each phone:** check the name, tap Find hosts, then tap the iPad. Wait until the phone shows `syncOk true` and the iPad lists it as `sync ok`. Fire needs only one synced player, so iPad plus one phone also works.
+- **Each trial:** start filming all screens together at 240 fps (one frame is 4.17 ms), then tap Fire. Three seconds later every screen turns white for about 100 ms and shows `frameLateMs`: how far after the scheduled Go the flashing frame was (display refresh, not sync). Each screen keeps its last 10 values. Each phone then reports "no time", so the round closes and Fire works again.
+- **Skew per trial**, for each pair of devices A and B: count the frames from A's flash to B's flash (negative if B flashed first), then skew = |frames × 4.17 ms − (B's `frameLateMs` − A's `frameLateMs`)|. Subtracting the `frameLateMs` difference takes out where each display happened to be in its refresh cycle, leaving the sync error. The worst pair is that trial's skew. Expect ±4 ms of video quantisation on top.
+- **Repeat** 10 trials per setup.
+- **Pass:** worst corrected skew ≤ 8 ms and median ≤ 4 ms, in both setups. If it fails, stop and revisit the sync design before building the Stage screens.
+
+## Stage sync result
+
+To be filled in after the device check.
+
+| Setup | Devices | Trials | Median skew | Worst skew | Pass? |
+| --- | --- | --- | --- | --- | --- |
+| Home Wi-Fi | | | | | |
+| iPad personal hotspot | | | | | |
