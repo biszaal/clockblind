@@ -1,19 +1,24 @@
 import type { ReactNode } from 'react';
 import { View, type GestureResponderEvent, type StyleProp, type ViewStyle } from 'react-native';
-import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
+import { useScreenFrame } from './layout';
 import { useTheme } from './theme';
 
 type Props = {
   children: ReactNode;
   style?: StyleProp<ViewStyle>;
   onTouchStart?: (event: GestureResponderEvent) => void;
+  /**
+   * Keep the playing surface out of the TikTok overlay zones (bottom 20%,
+   * right 15%, top status). Filming mode goes further and letterboxes a 9:16 frame.
+   */
+  framed?: boolean;
 };
 
-/** Full-screen container: theme ground, safe-area padding, 20 pt gutters. */
-export function Screen({ children, style, onTouchStart }: Props) {
+/** Full-screen container: theme ground, a centred max-width column, safe padding. */
+export function Screen({ children, style, onTouchStart, framed = false }: Props) {
   const theme = useTheme();
-  const insets = useSafeAreaInsets();
+  const frame = useScreenFrame(framed);
   return (
     <View
       onTouchStart={onTouchStart}
@@ -21,13 +26,16 @@ export function Screen({ children, style, onTouchStart }: Props) {
         {
           flex: 1,
           backgroundColor: theme.ground,
-          paddingTop: insets.top + 12,
-          paddingBottom: insets.bottom + 12,
-          paddingHorizontal: 20,
+          paddingTop: frame.padding.top,
+          paddingBottom: frame.padding.bottom,
+          paddingLeft: frame.padding.left,
+          paddingRight: frame.padding.right,
         },
         style,
       ]}>
-      {children}
+      <View style={{ flex: 1, width: '100%', maxWidth: frame.layout.contentMaxWidth, alignSelf: 'center' }}>
+        {children}
+      </View>
     </View>
   );
 }

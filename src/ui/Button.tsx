@@ -1,6 +1,7 @@
 import { Pressable, StyleSheet, Text } from 'react-native';
 
 import { fonts } from './fonts';
+import { scaleFont, useLayout } from './layout';
 import { useTheme, type Palette } from './theme';
 
 type Variant = 'accent' | 'primary' | 'secondary' | 'quiet';
@@ -29,7 +30,9 @@ function colors(theme: Palette, variant: Variant) {
 /** Standard action button (normal onPress; only the timing button uses onPressIn). */
 export function Button({ label, onPress, variant = 'primary', disabled = false, accessibilityHint }: Props) {
   const theme = useTheme();
+  const { minTouch, typeScale } = useLayout();
   const { color, ...box } = colors(theme, variant);
+  const quiet = variant === 'quiet';
   return (
     <Pressable
       accessibilityHint={accessibilityHint}
@@ -39,28 +42,32 @@ export function Button({ label, onPress, variant = 'primary', disabled = false, 
       onPress={onPress}
       style={({ pressed }) => [
         styles.button,
-        variant === 'quiet' && styles.quiet,
+        { minHeight: Math.max(quiet ? 44 : 56, minTouch), borderRadius: quiet ? 12 : 16 },
         box,
         disabled && styles.disabled,
         pressed && styles.pressed,
       ]}>
-      <Text style={[styles.label, { color }, variant === 'quiet' && styles.quietLabel]}>{label}</Text>
+      <Text
+        style={[
+          styles.label,
+          { color, fontSize: scaleFont(quiet ? 15 : 17, typeScale) },
+          quiet && styles.quietLabel,
+        ]}>
+        {label}
+      </Text>
     </Pressable>
   );
 }
 
 const styles = StyleSheet.create({
   button: {
-    minHeight: 56,
     paddingHorizontal: 20,
-    borderRadius: 16,
     borderWidth: 1,
     alignItems: 'center',
     justifyContent: 'center',
   },
-  quiet: { minHeight: 44 },
-  label: { fontFamily: fonts.semibold, fontSize: 17, textAlign: 'center' },
-  quietLabel: { fontFamily: fonts.regular, fontSize: 15 },
+  label: { fontFamily: fonts.semibold, textAlign: 'center' },
+  quietLabel: { fontFamily: fonts.regular },
   disabled: { opacity: 0.4 },
   pressed: { transform: [{ scale: 0.98 }] },
 });

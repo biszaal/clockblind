@@ -19,12 +19,13 @@ import { useHaptics } from './haptics';
 import { HiddenDigits } from './HiddenDigits';
 import { CloseIcon } from './icons';
 import { IconButton } from './IconButton';
-import { VISIBILITY_LABEL, VOID_DETAIL } from './labels';
+import { VISIBILITY_LABEL, challengeLine, VOID_DETAIL } from './labels';
+import { clockFontSize, filmingTypeScale, useScreenFrame, usesWideLayout } from './layout';
 import { MainButton } from './MainButton';
 import { RunningClock } from './RunningClock';
 import { Screen } from './Screen';
 import { useTheme, type Palette } from './theme';
-import { type } from './type';
+import { useType } from './type';
 import { useRunningClock } from './useRunningClock';
 
 type Props = {
@@ -50,7 +51,13 @@ type Props = {
  */
 export function RoundStage({ mode, targetMs, visibility, label, onStopped, onVoided, onQuit, hideResult = false, voidNote }: Props) {
   const theme = useTheme();
-  const styles = makeStyles(theme);
+  const text = useType();
+  const frame = useScreenFrame(true);
+  const styles = makeStyles(theme, text);
+  const wide = usesWideLayout(frame.contentWidth);
+  const clockHeight = Math.round(
+    clockFontSize(frame.contentWidth, filmingTypeScale(frame.layout.typeScale, frame.filming)) * (96 / 84),
+  );
   const clock = useRunningClock();
   const haptics = useHaptics();
   const [state, setState] = useState<RoundState>(initialRound);
@@ -127,82 +134,103 @@ export function RoundStage({ mode, targetMs, visibility, label, onStopped, onVoi
 
   const target = formatHundredths(targetMs);
 
+  const face =
+    visibility === 'blind' ? (
+      <HiddenDigits height={clockHeight} />
+    ) : (
+      <RunningClock displayMs={clock.displayMs} hideAfterMs={visibility === 'peek' ? PEEK_SHOWN_MS : undefined} />
+    );
+  const message = (
+    <View accessibilityLiveRegion="polite" style={styles.message}>
+      {state.status === 'voided' ? (
+        <>
+          <Text style={styles.voidTitle}>Void, try again</Text>
+          <Text style={styles.body}>{VOID_DETAIL[state.reason]}</Text>
+          {voidNote ? <Text style={styles.note}>{voidNote}</Text> : null}
+        </>
+      ) : (
+        <Text style={styles.body}>{messageFor(state, visibility, target, frame.filming)}</Text>
+      )}
+    </View>
+  );
+  const button = (
+    <View style={[styles.bottom, wide && styles.bottomWide]}>
+      <MainButton
+        disabled={state.status === 'stopped'}
+        label={state.status === 'running' ? 'STOP' : 'START'}
+        onPressIn={onPressIn}
+      />
+      {frame.filming ? null : <Text style={styles.caption}>Counts the moment you touch</Text>}
+    </View>
+  );
+
   return (
-    <Screen onTouchStart={onScreenTouchStart}>
+    <Screen framed onTouchStart={onScreenTouchStart}>
       <View style={styles.header}>
         <View style={styles.targetRow}>
-          <Text style={styles.eyebrow}>
-            {label} · target
-          </Text>
-          <Text style={styles.target}>{target}</Text>
+          <Text style={styles.eyebrow}>{frame.filming ? challengeLine(visibility, targetMs) : `${label} · target`}</Text>
+          {frame.filming ? null : <Text style={styles.target}>{target}</Text>}
         </View>
         <View style={styles.headerRight}>
-          <Badge label={VISIBILITY_LABEL[visibility]} />
+          {frame.filming ? null : <Badge label={VISIBILITY_LABEL[visibility]} />}
           <IconButton accessibilityLabel="Quit round" onPress={onQuit}>
             <CloseIcon color={theme.text} />
           </IconButton>
         </View>
       </View>
 
-      <View style={styles.clock}>
-        {visibility === 'blind' ? (
-          <HiddenDigits />
-        ) : (
-          <RunningClock displayMs={clock.displayMs} hideAfterMs={visibility === 'peek' ? PEEK_SHOWN_MS : undefined} />
-        )}
-      </View>
-
-      <View accessibilityLiveRegion="polite" style={styles.message}>
-        {state.status === 'voided' ? (
-          <>
-            <Text style={styles.voidTitle}>Void, try again</Text>
-            <Text style={styles.body}>{VOID_DETAIL[state.reason]}</Text>
-            {voidNote ? <Text style={styles.note}>{voidNote}</Text> : null}
-          </>
-        ) : (
-          <Text style={styles.body}>{messageFor(state, visibility, target)}</Text>
-        )}
-      </View>
-
-      <View style={styles.bottom}>
-        <MainButton
-          disabled={state.status === 'stopped'}
-          label={state.status === 'running' ? 'STOP' : 'START'}
-          onPressIn={onPressIn}
-        />
-        <Text style={styles.caption}>Counts the moment you touch</Text>
-      </View>
+      {wide ? (
+        <View style={styles.wide}>
+          <View style={styles.wideClock}>
+            {face}
+            {message}
+          </View>
+          {button}
+        </View>
+      ) : (
+        <>
+          <View style={styles.clock}>{face}</View>
+          {message}
+          {button}
+        </>
+      )}
     </Screen>
   );
 }
 
-function messageFor(state: RoundState, visibility: Visibility, target: string): string {
+function messageFor(state: RoundState, visibility: Visibility, target: string, filming: boolean): string {
   if (state.status === 'stopped') {
     return 'Locked in.';
   }
   if (state.status === 'running') {
     if (visibility === 'blind') {
-      return 'The clock is running. Count it in your head.';
+      return filming ? 'Count it in your head.' : 'The clock is running. Count it in your head.';
     }
     return visibility === 'peek' ? 'The clock hides after 3 s. Keep counting.' : `Stop at ${target}.`;
+  }
+  if (filming) {
+    return visibility === 'blind' ? 'You won’t see the clock.' : `Stop at ${target}.`;
   }
   const extra = visibility === 'blind' ? ' You won’t see the clock.' : visibility === 'peek' ? ' The clock hides after 3 s.' : '';
   return `Tap START, then stop at exactly ${target}.${extra}`;
 }
 
-const makeStyles = (theme: Palette) =>
+const makeStyles = (theme: Palette, text: ReturnType<typeof useType>) =>
   StyleSheet.create({
     header: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: 12 },
     // Wraps under large text rather than cutting the label off.
     targetRow: { flexDirection: 'row', flexWrap: 'wrap', alignItems: 'baseline', columnGap: 10, rowGap: 2, flexShrink: 1 },
-    eyebrow: { ...type.eyebrow, color: theme.muted, flexShrink: 1 },
-    target: { ...type.value, fontSize: 16, color: theme.text },
+    eyebrow: { ...text.eyebrow, color: theme.muted, flexShrink: 1 },
+    target: { ...text.value, color: theme.text },
     headerRight: { flexDirection: 'row', alignItems: 'center', gap: 10 },
-    clock: { marginTop: 64 },
+    clock: { marginTop: 28 },
+    wide: { flex: 1, flexDirection: 'row', alignItems: 'center', gap: 24 },
+    wideClock: { flex: 1, justifyContent: 'center', gap: 12 },
     message: { marginTop: 16, gap: 6, minHeight: 72 },
-    voidTitle: { ...type.heading, color: theme.text },
-    body: { ...type.body, color: theme.muted },
-    note: { ...type.body, color: theme.text },
+    voidTitle: { ...text.heading, color: theme.text },
+    body: { ...text.body, color: theme.muted },
+    note: { ...text.body, color: theme.text },
     bottom: { marginTop: 'auto', alignItems: 'center', gap: 14 },
-    caption: { ...type.eyebrow, color: theme.muted },
+    bottomWide: { marginTop: 0 },
+    caption: { ...text.eyebrow, color: theme.muted },
   });

@@ -8,6 +8,7 @@ import { useColorScheme } from 'react-native';
 import { track } from '@/analytics';
 import { SettingsProvider, useSettings } from '@/settings/SettingsProvider';
 import { fontAssets } from '@/ui/fonts';
+import { applyDeviceOrientation } from '@/ui/orientation';
 import { useTheme } from '@/ui/theme';
 
 SplashScreen.preventAutoHideAsync();
@@ -35,6 +36,10 @@ function App() {
       SplashScreen.hideAsync();
     }
   }, [ready]);
+
+  useEffect(() => {
+    void applyDeviceOrientation();
+  }, []);
 
   if (!ready) {
     return null;

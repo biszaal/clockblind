@@ -87,6 +87,20 @@ describe('sanitizeEvent', () => {
     expect(out?.properties).toEqual({ mode: 'solo' });
   });
 
+  it('keeps a result share and a filming toggle, and drops free text on them', () => {
+    expect(
+      sanitizeEvent({ event: 'result_shared', properties: { card: 'solo', via: 'image', message: '10.04' } })?.properties,
+    ).toEqual({ card: 'solo', via: 'image' });
+    expect(sanitizeEvent({ event: 'result_shared', properties: { card: 'daily', via: 'postcard' } })?.properties).toEqual({
+      card: 'daily',
+    });
+    expect(sanitizeEvent({ event: 'filming_mode_toggled', properties: { enabled: true } })?.properties).toEqual({
+      enabled: true,
+    });
+    expect(sanitizeEvent({ event: 'filming_mode_toggled', properties: { enabled: 'yes' } })?.properties).toEqual({});
+    expect(sanitizeEvent({ event: 'settings_changed', properties: { setting: 'filming' } })?.properties).toEqual({});
+  });
+
   it('accepts only small whole-number player counts', () => {
     expect(sanitizeEvent({ event: 'party_finished', properties: { player_count: 6 } })?.properties).toEqual({
       player_count: 6,

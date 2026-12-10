@@ -11,12 +11,14 @@ import { Button } from '@/ui/Button';
 import { ChevronIcon } from '@/ui/icons';
 import { Screen } from '@/ui/Screen';
 import { ScreenHeader } from '@/ui/ScreenHeader';
+import { useLayout } from '@/ui/layout';
 import { useTheme, type Palette } from '@/ui/theme';
-import { type } from '@/ui/type';
+import { useType } from '@/ui/type';
 
 export default function SettingsScreen() {
   const theme = useTheme();
-  const styles = makeStyles(theme);
+  const text = useType();
+  const styles = makeStyles(theme, text);
   const { settings, setSetting } = useSettings();
   const [cleared, setCleared] = useState(false);
   const version = Constants.expoConfig?.version ?? '1.0.0';
@@ -54,6 +56,14 @@ export default function SettingsScreen() {
             styles={styles}
             theme={theme}
             value={settings.highContrast}
+          />
+          <ToggleRow
+            hint="Hides extra controls and enlarges the clock and the result, for a screen recording."
+            label="Filming mode"
+            onChange={(value) => setSetting('filmingMode', value)}
+            styles={styles}
+            theme={theme}
+            value={settings.filmingMode}
           />
         </View>
         <Text style={styles.note}>Clockblind plays no sounds.</Text>
@@ -102,6 +112,7 @@ type ToggleRowProps = {
 };
 
 function ToggleRow({ label, hint, value, onChange, styles, theme }: ToggleRowProps) {
+  const pad = Math.max(6, Math.ceil((useLayout().minTouch - 31) / 2));
   return (
     <View style={styles.row}>
       <View style={styles.rowText}>
@@ -111,6 +122,7 @@ function ToggleRow({ label, hint, value, onChange, styles, theme }: ToggleRowPro
       <Switch
         accessibilityHint={hint}
         accessibilityLabel={label}
+        hitSlop={{ top: pad, bottom: pad, left: 8, right: 8 }}
         onValueChange={onChange}
         thumbColor={theme.text}
         trackColor={{ false: theme.raised, true: theme.accent }}
@@ -120,10 +132,10 @@ function ToggleRow({ label, hint, value, onChange, styles, theme }: ToggleRowPro
   );
 }
 
-const makeStyles = (theme: Palette) =>
+const makeStyles = (theme: Palette, text: ReturnType<typeof useType>) =>
   StyleSheet.create({
     content: { paddingTop: 28, paddingBottom: 24 },
-    eyebrow: { ...type.eyebrow, color: theme.muted, marginBottom: 12 },
+    eyebrow: { ...text.eyebrow, color: theme.muted, marginBottom: 12 },
     section: { marginTop: 36 },
     group: { borderTopWidth: StyleSheet.hairlineWidth, borderColor: theme.line },
     row: {
@@ -137,11 +149,11 @@ const makeStyles = (theme: Palette) =>
       borderColor: theme.line,
     },
     rowText: { flex: 1, gap: 2 },
-    rowLabel: { ...type.body, fontFamily: type.heading.fontFamily, color: theme.text, flexShrink: 1 },
-    rowHint: { ...type.caption, color: theme.muted },
-    rowValue: { ...type.caption, color: theme.muted, flexShrink: 1, textAlign: 'right' },
-    note: { ...type.caption, color: theme.muted, marginTop: 10 },
-    body: { ...type.body, color: theme.muted },
+    rowLabel: { ...text.body, fontFamily: text.heading.fontFamily, color: theme.text, flexShrink: 1 },
+    rowHint: { ...text.caption, color: theme.muted },
+    rowValue: { ...text.caption, color: theme.muted, flexShrink: 1, textAlign: 'right' },
+    note: { ...text.caption, color: theme.muted, marginTop: 10 },
+    body: { ...text.body, color: theme.muted },
     reset: { marginTop: 16 },
     pressed: { opacity: 0.7 },
   });

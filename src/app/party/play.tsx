@@ -21,6 +21,8 @@ import {
   randomTargetMs,
   type Visibility,
 } from '@/timing';
+import { STORE_URL } from '@/config';
+import { partyShareText } from '@/share/cardText';
 import { OffscreenCard, PartyCard } from '@/share/ShareCard';
 import { useShareCard } from '@/share/useShareCard';
 import { BadLink } from '@/ui/BadLink';
@@ -32,7 +34,7 @@ import { VISIBILITY_LABEL } from '@/ui/labels';
 import { RoundStage } from '@/ui/RoundStage';
 import { Screen } from '@/ui/Screen';
 import { useTheme, type Palette } from '@/ui/theme';
-import { type } from '@/ui/type';
+import { useType } from '@/ui/type';
 
 function parsePlayers(raw: string | undefined): string[] | null {
   try {
@@ -147,9 +149,10 @@ function Party(setup: { players: string[]; targetMs: number; visibility: Visibil
 
 function PartyHeader({ label, onQuit }: { label: string; onQuit: () => void }) {
   const theme = useTheme();
+  const text = useType();
   return (
     <View style={shared.header}>
-      <Text style={[type.eyebrow, { color: theme.muted }]}>{label}</Text>
+      <Text style={[text.eyebrow, { color: theme.muted }]}>{label}</Text>
       <IconButton accessibilityLabel="End party" onPress={onQuit}>
         <CloseIcon color={theme.text} />
       </IconButton>
@@ -168,9 +171,9 @@ type PassProps = {
 
 function PassScreen({ name, turnLabel, targetMs, visibility, onReady, onQuit }: PassProps) {
   const theme = useTheme();
-  const styles = makeStyles(theme);
+  const styles = makeStyles(theme, useType());
   return (
-    <Screen>
+    <Screen framed>
       <PartyHeader label={turnLabel} onQuit={onQuit} />
       <View style={styles.centre}>
         <Text style={styles.eyebrow}>Pass the phone to</Text>
@@ -198,9 +201,9 @@ type LockedProps = {
 
 function LockedScreen({ name, nextName, noTime, turnLabel, onNext, onQuit }: LockedProps) {
   const theme = useTheme();
-  const styles = makeStyles(theme);
+  const styles = makeStyles(theme, useType());
   return (
-    <Screen>
+    <Screen framed>
       <PartyHeader label={turnLabel} onQuit={onQuit} />
       <View style={styles.centre}>
         <Text accessibilityRole="header" style={styles.bigName}>
@@ -226,11 +229,19 @@ type RevealProps = {
 
 function RevealScreen({ ranked, targetMs, visibility, onRematch }: RevealProps) {
   const theme = useTheme();
-  const styles = makeStyles(theme);
+  const styles = makeStyles(theme, useType({ filmingBoost: true }));
   const cardRef = useRef<HostInstance>(null);
   const card = useShareCard(cardRef, 'party');
+  const [sharedAt] = useState(() => new Date());
+  const message = partyShareText({
+    ranked,
+    targetMs,
+    visibility,
+    date: sharedAt,
+    storeUrl: STORE_URL,
+  });
   return (
-    <Screen>
+    <Screen framed>
       <View style={shared.header}>
         <Text style={styles.eyebrow}>Party · target {formatHundredths(targetMs)}</Text>
         <Badge label={VISIBILITY_LABEL[visibility]} />
@@ -249,8 +260,8 @@ function RevealScreen({ ranked, targetMs, visibility, onRematch }: RevealProps) 
           <View style={styles.actionCell}>
             <Button
               disabled={card.busy}
-              label="Share"
-              onPress={() => void card.share('Share the party results')}
+              label="Share result"
+              onPress={() => void card.share('Share the party results', message)}
               variant="secondary"
             />
           </View>
@@ -300,14 +311,26 @@ const shared = StyleSheet.create({
   header: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', minHeight: 44 },
 });
 
-const makeStyles = (theme: Palette) =>
+const makeStyles = (theme: Palette, text: ReturnType<typeof useType>) =>
   StyleSheet.create({
     centre: { flex: 1, justifyContent: 'center', gap: 14 },
-    eyebrow: { ...type.eyebrow, color: theme.muted },
-    bigName: { ...type.title, fontSize: 52, lineHeight: 56, letterSpacing: -1.5, color: theme.text },
-    body: { ...type.body, color: theme.muted, maxWidth: 340 },
-    mono: { fontFamily: type.value.fontFamily, color: theme.text },
-    title: { ...type.title, fontSize: 40, lineHeight: 44, color: theme.text, marginTop: 24 },
+    eyebrow: { ...text.eyebrow, color: theme.muted },
+    bigName: {
+      ...text.title,
+      fontSize: Math.round(52 * ((text.title.fontSize ?? 28) / 28)),
+      lineHeight: Math.round(56 * ((text.title.fontSize ?? 28) / 28)),
+      letterSpacing: -1.5,
+      color: theme.text,
+    },
+    body: { ...text.body, color: theme.muted, maxWidth: 420 },
+    mono: { fontFamily: text.value.fontFamily, color: theme.text },
+    title: {
+      ...text.title,
+      fontSize: Math.round(40 * ((text.title.fontSize ?? 28) / 28)),
+      lineHeight: Math.round(44 * ((text.title.fontSize ?? 28) / 28)),
+      color: theme.text,
+      marginTop: 24,
+    },
     list: { marginTop: 20, borderTopWidth: StyleSheet.hairlineWidth, borderColor: theme.line },
     row: {
       minHeight: 68,
@@ -320,13 +343,13 @@ const makeStyles = (theme: Palette) =>
     place: { width: 34, height: 34, borderRadius: 17, alignItems: 'center', justifyContent: 'center' },
     placeFirst: { backgroundColor: theme.text },
     placeOther: { borderWidth: 1, borderColor: theme.lineStrong },
-    placeText: { ...type.value, color: theme.text },
+    placeText: { ...text.value, color: theme.text },
     placeTextFirst: { color: theme.ground },
-    rowName: { ...type.heading, fontSize: 18, color: theme.text, flex: 1 },
+    rowName: { ...text.heading, color: theme.text, flex: 1 },
     rowRight: { alignItems: 'flex-end', gap: 2 },
-    rowTime: { ...type.value, fontSize: 20, color: theme.text },
-    rowError: { ...type.value, fontSize: 13, color: theme.muted },
-    noTime: { ...type.caption, color: theme.muted },
+    rowTime: { ...text.value, fontSize: Math.round(20 * ((text.value.fontSize ?? 15) / 15)), color: theme.text },
+    rowError: { ...text.value, color: theme.muted },
+    noTime: { ...text.caption, color: theme.muted },
     actions: { paddingTop: 16, gap: 10 },
     actionRow: { flexDirection: 'row', gap: 12 },
     actionCell: { flex: 1 },

@@ -1,26 +1,28 @@
 import { router, useLocalSearchParams } from 'expo-router';
-import { useRef } from 'react';
-import { StyleSheet, Text, View, type HostInstance } from 'react-native';
+import { useRef, useState } from 'react';
+import { ScrollView, StyleSheet, Text, View, type HostInstance } from 'react-native';
 
+import { STORE_URL } from '@/config';
+import { resultShareText, shareDateLine, missLine, verdictLine } from '@/share/cardText';
+import { OffscreenCard, ResultCard } from '@/share/ShareCard';
+import { useShareCard } from '@/share/useShareCard';
 import {
   formatHundredths,
-  formatSignedHundredths,
   isValidTargetMs,
   parseVisibility,
   scoreRound,
   type Visibility,
 } from '@/timing';
-import { OffscreenCard, ResultCard } from '@/share/ShareCard';
-import { useShareCard } from '@/share/useShareCard';
 import { BadLink } from '@/ui/BadLink';
 import { Badge } from '@/ui/Badge';
 import { Button } from '@/ui/Button';
 import { GradePill } from '@/ui/GradePill';
-import { DIRECTION_LABEL, VISIBILITY_LABEL } from '@/ui/labels';
+import { challengeLine, VISIBILITY_LABEL } from '@/ui/labels';
+import { scaleFont, useScreenFrame, usesWideLayout } from '@/ui/layout';
 import { MissMeter } from '@/ui/MissMeter';
 import { Screen } from '@/ui/Screen';
 import { useTheme, type Palette } from '@/ui/theme';
-import { type } from '@/ui/type';
+import { useType } from '@/ui/type';
 
 type Params = {
   mode?: string;
@@ -79,84 +81,114 @@ type Props = { elapsedMs: number; targetMs: number; visibility: Visibility; extr
 
 function Result({ elapsedMs, targetMs, visibility, extra }: Props) {
   const theme = useTheme();
-  const styles = makeStyles(theme);
+  const text = useType({ filmingBoost: true });
+  const frame = useScreenFrame(true);
+  const styles = makeStyles(theme, text, frame.filming);
   const score = scoreRound(elapsedMs, targetMs);
   const time = formatHundredths(elapsedMs);
   const target = formatHundredths(targetMs);
+  const wide = usesWideLayout(frame.contentWidth);
+  // Stays until the player leaves. Nothing on this screen dismisses itself.
+  const [sharedAt] = useState(() => new Date());
 
   const title =
     extra.mode === 'daily' ? (extra.dailyNumber === null ? 'Daily' : `Daily #${extra.dailyNumber}`) : 'Solo';
   const cardRef = useRef<HostInstance>(null);
   const card = useShareCard(cardRef, extra.mode);
-  const cardLabel =
-    extra.mode === 'daily' ? (extra.counted ? title : `${title} · Practice`) : 'Solo';
+  const practice = extra.mode === 'daily' && !extra.counted;
+  const cardLabel = extra.mode === 'daily' ? (extra.counted ? title : `${title} · Practice`) : 'Solo';
+  const dailyNumber = extra.mode === 'daily' ? extra.dailyNumber : null;
+  const dateLine = shareDateLine(sharedAt, dailyNumber, practice);
+  const message = resultShareText({
+    score,
+    visibility,
+    dailyNumber,
+    practice,
+    date: sharedAt,
+    storeUrl: STORE_URL,
+  });
   const again =
     extra.mode === 'daily'
       ? () => router.replace('/daily')
       : () => router.replace({ pathname: '/round', params: { targetMs: String(targetMs), visibility } });
+  const heroLabel = `${challengeLine(visibility, targetMs)} Stopped at ${time} seconds, target ${target}, ${missLine(score)}. ${verdictLine(score)}`;
 
   return (
-    <Screen>
+    <Screen framed>
       <View style={styles.header}>
         <Text style={styles.eyebrow}>{title}</Text>
-        <View style={styles.badges}>
-          {extra.mode === 'daily' && !extra.counted ? <Badge label="Practice" /> : null}
-          <Badge label={VISIBILITY_LABEL[visibility]} />
-        </View>
-      </View>
-
-      <View style={styles.hero}>
-        <Text style={styles.eyebrow}>Stopped at</Text>
-        <Text
-          accessibilityLabel={`Stopped at ${time} seconds`}
-          adjustsFontSizeToFit
-          allowFontScaling={false}
-          numberOfLines={1}
-          style={styles.time}>
-          {time}
-        </Text>
-        <View style={styles.errorRow}>
-          <Text style={styles.error}>{formatSignedHundredths(score.errorHundredths)} s</Text>
-          <Text style={styles.errorText}>
-            {score.direction === 'exact' ? 'Dead on' : DIRECTION_LABEL[score.direction]}, target {target}
-          </Text>
-        </View>
-      </View>
-
-      <View style={styles.grade}>
-        <GradePill grade={score.grade} />
-      </View>
-
-      <View style={styles.meter}>
-        <MissMeter errorHundredths={score.errorHundredths} />
-      </View>
-
-      <View style={styles.rows}>
-        {extra.mode === 'solo' ? (
-          <>
-            <Row label={`Best, ${target} ${VISIBILITY_LABEL[visibility]}`} styles={styles} value={formatHundredths(extra.bestMs)} />
-            {extra.newBest ? (
-              <Text style={styles.note}>
-                {extra.previousBestMs === null
-                  ? 'First result for this setting.'
-                  : `New best. Was ${formatHundredths(extra.previousBestMs)}.`}
-              </Text>
-            ) : null}
-          </>
-        ) : (
-          <>
-            {extra.counted ? null : (
-              <Row label="Counted today" styles={styles} value={formatHundredths(extra.countedMs)} />
-            )}
-            <Row label="Streak" styles={styles} value={`${extra.streak} ${extra.streak === 1 ? 'day' : 'days'}`} />
-            <Text style={extra.counted ? styles.note : styles.muted}>
-              {extra.counted
-                ? 'This one counts. New target at midnight UTC.'
-                : 'Practice only: your first try today is the one that counts.'}
-            </Text>
-          </>
+        {frame.filming ? null : (
+          <View style={styles.badges}>
+            {practice ? <Badge label="Practice" /> : null}
+            <Badge label={VISIBILITY_LABEL[visibility]} />
+          </View>
         )}
       </View>
+
+      <ScrollView contentContainerStyle={styles.scroll} showsVerticalScrollIndicator={false}>
+        <View accessibilityLabel={heroLabel} accessible style={styles.hero}>
+          <Text style={styles.challenge}>{challengeLine(visibility, targetMs)}</Text>
+          <View style={wide ? styles.compareRow : styles.compareStack}>
+            <View style={styles.compareCol}>
+              <Text style={styles.eyebrow}>Target</Text>
+              <Text adjustsFontSizeToFit allowFontScaling={false} numberOfLines={1} style={styles.targetTime}>
+                {target}
+              </Text>
+            </View>
+            <View style={styles.compareCol}>
+              <Text style={styles.eyebrow}>Stopped</Text>
+              <Text adjustsFontSizeToFit allowFontScaling={false} numberOfLines={1} style={styles.time}>
+                {time}
+              </Text>
+            </View>
+          </View>
+          <Text allowFontScaling={false} style={styles.miss}>
+            {missLine(score)}
+          </Text>
+          <Text style={styles.verdict}>{verdictLine(score)}</Text>
+        </View>
+
+        {frame.filming ? null : (
+          <>
+            <View style={styles.grade}>
+              <GradePill grade={score.grade} />
+            </View>
+            <View style={styles.meter}>
+              <MissMeter errorHundredths={score.errorHundredths} />
+            </View>
+            <View style={styles.rows}>
+              {extra.mode === 'solo' ? (
+                <>
+                  <Row
+                    label={`Best, ${target} ${VISIBILITY_LABEL[visibility]}`}
+                    styles={styles}
+                    value={formatHundredths(extra.bestMs)}
+                  />
+                  {extra.newBest ? (
+                    <Text style={styles.note}>
+                      {extra.previousBestMs === null
+                        ? 'First result for this setting.'
+                        : `New best. Was ${formatHundredths(extra.previousBestMs)}.`}
+                    </Text>
+                  ) : null}
+                </>
+              ) : (
+                <>
+                  {extra.counted ? null : (
+                    <Row label="Counted today" styles={styles} value={formatHundredths(extra.countedMs)} />
+                  )}
+                  <Row label="Streak" styles={styles} value={`${extra.streak} ${extra.streak === 1 ? 'day' : 'days'}`} />
+                  <Text style={extra.counted ? styles.note : styles.muted}>
+                    {extra.counted
+                      ? 'This one counts. New target at midnight UTC.'
+                      : 'Practice only: your first try today is the one that counts.'}
+                  </Text>
+                </>
+              )}
+            </View>
+          </>
+        )}
+      </ScrollView>
 
       <View style={styles.actions}>
         <View style={styles.actionRow}>
@@ -166,8 +198,8 @@ function Result({ elapsedMs, targetMs, visibility, extra }: Props) {
           <View style={styles.actionCell}>
             <Button
               disabled={card.busy}
-              label="Share"
-              onPress={() => void card.share('Share your Clockblind result')}
+              label="Share result"
+              onPress={() => void card.share('Share your Clockblind result', message)}
               variant="secondary"
             />
           </View>
@@ -176,7 +208,7 @@ function Result({ elapsedMs, targetMs, visibility, extra }: Props) {
       </View>
 
       <OffscreenCard ref={cardRef}>
-        <ResultCard label={cardLabel} score={score} visibility={visibility} />
+        <ResultCard dateLine={dateLine} label={cardLabel} score={score} visibility={visibility} />
       </OffscreenCard>
     </Screen>
   );
@@ -191,25 +223,48 @@ function Row({ label, value, styles }: { label: string; value: string; styles: R
   );
 }
 
-const makeStyles = (theme: Palette) =>
-  StyleSheet.create({
+const makeStyles = (theme: Palette, text: ReturnType<typeof useType>, filming: boolean) => {
+  // useType({ filmingBoost: true }) has already applied the tablet scale and the filming boost.
+  const scale = (text.body.fontSize ?? 16) / 16;
+  return StyleSheet.create({
     header: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', minHeight: 44 },
     badges: { flexDirection: 'row', gap: 8 },
-    eyebrow: { ...type.eyebrow, color: theme.muted },
-    hero: { marginTop: 36, gap: 8 },
-    time: { ...type.display, fontSize: 104, lineHeight: 108, color: theme.text },
-    errorRow: { flexDirection: 'row', alignItems: 'baseline', flexWrap: 'wrap', columnGap: 12, rowGap: 4 },
-    error: { ...type.value, fontSize: 20, color: theme.text },
-    errorText: { ...type.body, color: theme.muted },
+    eyebrow: { ...text.eyebrow, color: theme.muted },
+    scroll: { paddingBottom: 12 },
+    hero: { marginTop: 12, gap: 8 },
+    challenge: { ...text.heading, color: theme.text },
+    compareStack: { gap: 8 },
+    compareRow: { flexDirection: 'row', gap: 24 },
+    compareCol: { flex: 1, gap: 2 },
+    targetTime: {
+      ...text.display,
+      fontSize: scaleFont(filming ? 72 : 56, scale),
+      lineHeight: scaleFont(filming ? 76 : 60, scale),
+      color: theme.text,
+    },
+    time: {
+      ...text.display,
+      fontSize: scaleFont(filming ? 120 : 104, scale),
+      lineHeight: scaleFont(filming ? 124 : 108, scale),
+      color: theme.text,
+    },
+    miss: {
+      fontFamily: text.display.fontFamily,
+      fontSize: scaleFont(filming ? 48 : 36, scale),
+      letterSpacing: -1,
+      color: theme.text,
+    },
+    verdict: { ...text.title, fontSize: scaleFont(filming ? 32 : 26, scale), color: theme.text },
     grade: { marginTop: 24 },
     meter: { marginTop: 28 },
     rows: { marginTop: 24, borderTopWidth: StyleSheet.hairlineWidth, borderColor: theme.line, paddingTop: 12, gap: 8 },
     row: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'baseline', gap: 12 },
-    rowLabel: { ...type.caption, color: theme.muted },
-    rowValue: { ...type.value, color: theme.text },
-    note: { ...type.caption, color: theme.accentText },
-    muted: { ...type.caption, color: theme.muted },
-    actions: { marginTop: 'auto', gap: 4 },
+    rowLabel: { ...text.caption, color: theme.muted },
+    rowValue: { ...text.value, color: theme.text },
+    note: { ...text.caption, color: theme.accentText },
+    muted: { ...text.caption, color: theme.muted },
+    actions: { gap: 4, paddingTop: 8 },
     actionRow: { flexDirection: 'row', gap: 12 },
     actionCell: { flex: 1 },
   });
+};

@@ -1,4 +1,4 @@
-import type { Direction, Grade, Visibility, VoidReason } from '@/timing';
+import { formatHundredths, type Direction, type Grade, type Visibility, type VoidReason } from '@/timing';
 
 export const VISIBILITY_LABEL: Record<Visibility, string> = {
   visible: 'Visible',
@@ -33,6 +33,11 @@ export const DIRECTION_LABEL: Record<Direction, string> = {
   late: 'Late',
   exact: 'Exact',
 };
+
+/** The one-line challenge. Blind 10.00 is the one on Home. */
+export function challengeLine(visibility: Visibility, targetMs: number): string {
+  return `Stop it on exactly ${formatHundredths(targetMs)}. ${VISIBILITY_LABEL[visibility]}.`;
+}
 
 export const VOID_DETAIL: Record<VoidReason, string> = {
   too_fast: 'That stop came in under 0.30 s.',

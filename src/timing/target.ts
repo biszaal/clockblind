@@ -1,7 +1,8 @@
 export const PRESET_TARGETS_MS = [5000, 10000, 15000] as const;
 export const DEFAULT_TARGET_MS = 10000;
 export const MIN_TARGET_MS = 1000;
-export const MAX_TARGET_MS = 60000;
+/** A filmed attempt stays short: the longest round is the 15.00 preset. */
+export const MAX_TARGET_MS = 15000;
 
 export type Visibility = 'visible' | 'peek' | 'blind';
 export const VISIBILITIES: readonly Visibility[] = ['visible', 'peek', 'blind'];
@@ -9,7 +10,7 @@ export const VISIBILITIES: readonly Visibility[] = ['visible', 'peek', 'blind'];
 /** Peek shows the running clock for this long, then hides it. */
 export const PEEK_SHOWN_MS = 3000;
 
-const RANGE_ERROR = 'Pick between 1.00 and 60.00 seconds.';
+const RANGE_ERROR = 'Pick between 1.00 and 15.00 seconds.';
 
 export type TargetParse = { ok: true; ms: number } | { ok: false; error: string };
 
@@ -23,7 +24,7 @@ export function parseTargetInput(text: string): TargetParse {
   return isValidTargetMs(ms) ? { ok: true, ms } : { ok: false, error: RANGE_ERROR };
 }
 
-/** Whole hundredths between 1.00 and 60.00 s. Also guards route params. */
+/** Whole hundredths between 1.00 and 15.00 s. Also guards route params. */
 export function isValidTargetMs(ms: number): boolean {
   return Number.isInteger(ms) && ms % 10 === 0 && ms >= MIN_TARGET_MS && ms <= MAX_TARGET_MS;
 }

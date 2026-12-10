@@ -9,7 +9,7 @@ import { GRADE_DETAIL, GRADE_LABEL, VISIBILITY_LABEL } from '@/ui/labels';
 import { Mark } from '@/ui/Mark';
 import { dark as palette } from '@/ui/theme';
 
-import { cardErrorLine, cardTagline } from './cardText';
+import { cardErrorLine, cardTagline, challengeLine, missLine, verdictLine } from './cardText';
 
 /** Output size of the shared PNG: 1080 × 1920 (9:16). */
 export const CARD_WIDTH_PX = 1080;
@@ -51,12 +51,17 @@ function CardHeader({ right }: { right: string }) {
   );
 }
 
-function CardFooter({ tagline }: { tagline: string }) {
+function CardFooter({ tagline, dateLine }: { tagline: string; dateLine?: string }) {
   return (
     <View style={styles.footer}>
       <Text allowFontScaling={false} style={styles.tagline}>
         {tagline}
       </Text>
+      {dateLine ? (
+        <Text allowFontScaling={false} style={styles.brandLine}>
+          {dateLine}
+        </Text>
+      ) : null}
       <Text allowFontScaling={false} style={styles.brandLine}>
         {STORE_URL ? STORE_URL : 'CLOCKBLIND · iOS AND ANDROID'}
       </Text>
@@ -82,10 +87,12 @@ type ResultCardProps = {
   visibility: Visibility;
   /** Top-right label: "Solo", "Daily #12" or "Daily #12 · Practice". */
   label: string;
+  /** UTC date, and the daily number when this attempt has one. */
+  dateLine: string;
 };
 
-/** Solo and daily card: big result, target, +/- error, grade, visibility badge. */
-export function ResultCard({ score, visibility, label }: ResultCardProps) {
+/** Solo and daily card: big result, target, miss in ms, verdict, grade. */
+export function ResultCard({ score, visibility, label, dateLine }: ResultCardProps) {
   const gradeFill = score.grade === 'dead-on' ? palette.accent : score.grade === 'excellent' ? palette.text : palette.raised;
   const gradeText = score.grade === 'dead-on' || score.grade === 'excellent' ? palette.ground : palette.text;
   return (
@@ -93,10 +100,19 @@ export function ResultCard({ score, visibility, label }: ResultCardProps) {
       <CardHeader right={label} />
       <View style={styles.hero}>
         <Text allowFontScaling={false} style={styles.eyebrow}>
-          {visibility === 'blind' ? 'STOPPED AT, NO CLOCK SHOWN' : 'STOPPED AT'}
+          {challengeLine(visibility, score.targetMs).toUpperCase()}
+        </Text>
+        <Text allowFontScaling={false} style={styles.targetLine}>
+          Target {formatHundredths(score.targetMs)}
         </Text>
         <Text adjustsFontSizeToFit allowFontScaling={false} numberOfLines={1} style={styles.time}>
           {formatHundredths(score.elapsedMs)}
+        </Text>
+        <Text allowFontScaling={false} style={styles.miss}>
+          {missLine(score)}
+        </Text>
+        <Text allowFontScaling={false} style={styles.verdict}>
+          {verdictLine(score)}
         </Text>
         <Text allowFontScaling={false} style={styles.errorLine}>
           {cardErrorLine(score)}
@@ -118,7 +134,7 @@ export function ResultCard({ score, visibility, label }: ResultCardProps) {
         </View>
       </View>
       <CardMeter errorHundredths={score.errorHundredths} />
-      <CardFooter tagline={cardTagline(visibility, score.targetMs)} />
+      <CardFooter dateLine={dateLine} tagline={cardTagline(visibility, score.targetMs)} />
     </View>
   );
 }
@@ -180,8 +196,9 @@ const styles = StyleSheet.create({
   brand: { flexDirection: 'row', alignItems: 'center', gap: 10 * u },
   wordmark: { fontFamily: fonts.semibold, fontSize: 19 * u, letterSpacing: -0.5 * u, color: palette.text },
   headerRight: { fontFamily: fonts.mono, fontSize: 11 * u, letterSpacing: 1.5 * u, color: palette.muted },
-  hero: { marginTop: 96 * u, gap: 10 * u },
+  hero: { marginTop: 64 * u, gap: 8 * u },
   eyebrow: { fontFamily: fonts.mono, fontSize: 11 * u, letterSpacing: 1.5 * u, color: palette.muted },
+  targetLine: { fontFamily: fonts.mono, fontSize: 22 * u, color: palette.muted },
   time: {
     fontFamily: fonts.monoSemibold,
     fontSize: 104 * u,
@@ -189,6 +206,8 @@ const styles = StyleSheet.create({
     letterSpacing: -5 * u,
     color: palette.text,
   },
+  miss: { fontFamily: fonts.monoSemibold, fontSize: 36 * u, letterSpacing: -1 * u, color: palette.text },
+  verdict: { fontFamily: fonts.semibold, fontSize: 28 * u, letterSpacing: -0.6 * u, color: palette.text },
   errorLine: { fontFamily: fonts.mono, fontSize: 17 * u, color: palette.muted },
   pills: { marginTop: 28 * u, flexDirection: 'row', alignItems: 'center', gap: 10 * u },
   grade: {

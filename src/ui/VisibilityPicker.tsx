@@ -3,15 +3,16 @@ import { Pressable, StyleSheet, Text, View } from 'react-native';
 import { VISIBILITIES, type Visibility } from '@/timing';
 
 import { VISIBILITY_HINT, VISIBILITY_LABEL } from './labels';
+import { useLayout } from './layout';
 import { useTheme, type Palette } from './theme';
-import { type } from './type';
+import { useType } from './type';
 
 type Props = { value: Visibility; onChange: (value: Visibility) => void };
 
 /** Visible / Peek / Blind as a radio list. */
 export function VisibilityPicker({ value, onChange }: Props) {
   const theme = useTheme();
-  const styles = makeStyles(theme);
+  const styles = makeStyles(theme, useType(), useLayout().minTouch);
   return (
     <View>
       <Text style={styles.eyebrow}>Clock</Text>
@@ -40,15 +41,15 @@ export function VisibilityPicker({ value, onChange }: Props) {
   );
 }
 
-const makeStyles = (theme: Palette) =>
+const makeStyles = (theme: Palette, text: ReturnType<typeof useType>, minTouch: number) =>
   StyleSheet.create({
-    eyebrow: { ...type.eyebrow, color: theme.muted, marginBottom: 12 },
+    eyebrow: { ...text.eyebrow, color: theme.muted, marginBottom: 12 },
     options: { borderTopWidth: StyleSheet.hairlineWidth, borderColor: theme.line },
     option: {
       flexDirection: 'row',
       alignItems: 'center',
       gap: 16,
-      minHeight: 72,
+      minHeight: Math.max(72, minTouch),
       paddingVertical: 12,
       borderBottomWidth: StyleSheet.hairlineWidth,
       borderColor: theme.line,
@@ -56,7 +57,7 @@ const makeStyles = (theme: Palette) =>
     radio: { width: 22, height: 22, borderRadius: 11, borderWidth: 2, alignItems: 'center', justifyContent: 'center' },
     radioDot: { width: 10, height: 10, borderRadius: 5, backgroundColor: theme.text },
     optionText: { flex: 1, gap: 2 },
-    optionTitle: { ...type.heading, fontSize: 17, color: theme.text },
-    optionHint: { ...type.caption, color: theme.muted },
+    optionTitle: { ...text.heading, color: theme.text },
+    optionHint: { ...text.caption, color: theme.muted },
     pressed: { opacity: 0.7 },
   });

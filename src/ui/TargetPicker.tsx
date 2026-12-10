@@ -3,12 +3,13 @@ import { Pressable, StyleSheet, Text, TextInput, View } from 'react-native';
 
 import { DEFAULT_TARGET_MS, PRESET_TARGETS_MS, formatHundredths, parseTargetInput } from '@/timing';
 
+import { useLayout } from './layout';
 import { useTheme, type Palette } from './theme';
-import { type } from './type';
+import { useType } from './type';
 
 type Choice = number | 'custom';
 
-/** Target choice state: a preset (5.00 / 10.00 / 15.00) or a custom 1.00–60.00 typed by the player. */
+/** Target choice state: a preset (5.00 / 10.00 / 15.00) or a custom 1.00–15.00 typed by the player. */
 export function useTargetChoice(initialMs: number = DEFAULT_TARGET_MS) {
   const [choice, setChoice] = useState<Choice>(initialMs);
   const [customText, setCustomText] = useState('');
@@ -22,7 +23,7 @@ type Props = { state: ReturnType<typeof useTargetChoice>; onSubmit?: () => void 
 
 export function TargetPicker({ state, onSubmit }: Props) {
   const theme = useTheme();
-  const styles = makeStyles(theme);
+  const styles = makeStyles(theme, useType(), useLayout().minTouch);
   const { choice, setChoice, customText, setCustomText, customError } = state;
 
   return (
@@ -38,7 +39,7 @@ export function TargetPicker({ state, onSubmit }: Props) {
       {choice === 'custom' ? (
         <View style={styles.field}>
           <Text nativeID="custom-target-label" style={styles.fieldLabel}>
-            Custom target in seconds, 1.00 to 60.00
+            Custom target in seconds, 1.00 to 15.00
           </Text>
           <TextInput
             accessibilityLabelledBy="custom-target-label"
@@ -86,32 +87,41 @@ function Chip({ label, selected, onPress, mono = false, styles }: ChipProps) {
   );
 }
 
-const makeStyles = (theme: Palette) =>
+const makeStyles = (theme: Palette, text: ReturnType<typeof useType>, minTouch: number) =>
   StyleSheet.create({
-    eyebrow: { ...type.eyebrow, color: theme.muted, marginBottom: 12 },
-    chips: { flexDirection: 'row', gap: 8 },
-    chip: { flex: 1, minHeight: 52, borderRadius: 14, alignItems: 'center', justifyContent: 'center', borderWidth: 1 },
+    eyebrow: { ...text.eyebrow, color: theme.muted, marginBottom: 12 },
+    chips: { flexDirection: 'row', flexWrap: 'wrap', gap: 8 },
+    chip: {
+      flexGrow: 1,
+      flexBasis: '22%',
+      minHeight: Math.max(52, minTouch),
+      borderRadius: 14,
+      alignItems: 'center',
+      justifyContent: 'center',
+      borderWidth: 1,
+      paddingHorizontal: 8,
+    },
     chipIdle: { borderColor: theme.lineStrong },
     chipSelected: { backgroundColor: theme.text, borderColor: theme.text },
-    chipMono: { fontFamily: type.value.fontFamily, fontSize: 17 },
-    chipText: { fontFamily: type.heading.fontFamily, fontSize: 15 },
+    chipMono: { fontFamily: text.value.fontFamily, fontSize: Math.round(17 * ((text.value.fontSize ?? 15) / 15)) },
+    chipText: { fontFamily: text.heading.fontFamily, fontSize: Math.round(15 * ((text.heading.fontSize ?? 20) / 20)) },
     chipLabelIdle: { color: theme.text },
     chipLabelSelected: { color: theme.ground },
     pressed: { opacity: 0.7 },
     field: { marginTop: 20, gap: 8 },
-    fieldLabel: { ...type.caption, color: theme.text },
+    fieldLabel: { ...text.caption, color: theme.text },
     input: {
-      minHeight: 56,
+      minHeight: Math.max(56, minTouch),
       paddingHorizontal: 16,
       borderRadius: 14,
       borderWidth: 1,
       borderColor: theme.lineStrong,
       color: theme.text,
-      fontFamily: type.value.fontFamily,
-      fontSize: 22,
+      fontFamily: text.value.fontFamily,
+      fontSize: Math.round(22 * ((text.value.fontSize ?? 15) / 15)),
     },
     // Errors stay neutral: the one accent (green) would read as success.
     inputError: { borderColor: theme.text, borderWidth: 2 },
-    helper: { ...type.caption, color: theme.muted },
-    error: { ...type.caption, fontFamily: type.heading.fontFamily, color: theme.text },
+    helper: { ...text.caption, color: theme.muted },
+    error: { ...text.caption, fontFamily: text.heading.fontFamily, color: theme.text },
   });
