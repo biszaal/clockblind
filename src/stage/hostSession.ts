@@ -263,6 +263,8 @@ export class HostSession {
     const back = this.list.find((x) => x.peerId === null && x.name === name);
     if (back) {
       back.peerId = peerId;
+      // It may be a fresh app on a new clock: it must sync again before the next Start.
+      back.syncOk = false;
       this.send(back, { t: 'welcome', playerId: back.id, name: back.name });
       const reveal = this.reveals.get(back.id);
       if (reveal && !this.current?.open) this.send(back, reveal);

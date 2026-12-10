@@ -147,7 +147,8 @@ export class PlayerSession {
         this.update({ playerId: msg.playerId, name: msg.name, ...(first ? { state: 'lobby' as const } : {}) });
         // Anything sent while the link was down goes again now that the host knows us.
         if (this.pending) this.sendHost(this.pending);
-        if (first) void this.sync();
+        // The host wants a fresh sync report after every welcome, rejoins included.
+        void this.sync();
         break;
       }
       case 'reject':
@@ -182,9 +183,12 @@ export class PlayerSession {
   private onRound(msg: RoundMsg): void {
     if (this.v.round?.roundId === msg.roundId || this.heldRound?.roundId === msg.roundId) return;
     const now = this.t.now();
-    const stale = this.lastSyncAt === null || now - this.lastSyncAt > RESYNC_AFTER_MS;
+    const last = this.lastSyncAt;
+    const unsynced = last === null;
+    const stale = last === null || now - last > RESYNC_AFTER_MS;
     const lead = hostToLocal(msg.goAtHostMs, this.offsetMs) - now;
-    if (!stale || lead <= RESYNC_MIN_LEAD_MS) {
+    // Without any sync the offset is meaningless, so always wait for one.
+    if (!unsynced && (!stale || lead <= RESYNC_MIN_LEAD_MS)) {
       this.startRound(msg);
       return;
     }
@@ -193,8 +197,18 @@ export class PlayerSession {
     void this.sync().then(() => {
       if (this.heldRound !== msg) return;
       this.heldRound = null;
-      if (!this.over()) this.startRound(msg);
+      if (this.over()) return;
+      const synced = this.lastSyncAt !== null;
+      if (synced && hostToLocal(msg.goAtHostMs, this.offsetMs) > this.t.now()) this.startRound(msg);
+      else this.sitOut(msg);
     });
+  }
+
+  /** Never play a round on an unsynced clock or after its Go: lock in no time instead. */
+  private sitOut(msg: RoundMsg): void {
+    this.pending = { t: 'result', roundId: msg.roundId, elapsedMs: null, voidReason: null };
+    this.sendHost(this.pending);
+    this.update({ round: null });
   }
 
   private startRound(msg: RoundMsg): void {

@@ -165,6 +165,69 @@ describe('sync and the scheduled Go', () => {
   });
 });
 
+describe('reconnecting', () => {
+  it('re-syncs after a lobby reconnect so the host can start', async () => {
+    const { hostT, host, players } = await stage(2);
+    unlink(hostT, players[1].t, 'peer1');
+    link(hostT, players[1].t, 'peer8', ONE_WAY_MS);
+    await jest.advanceTimersByTimeAsync(ONE_WAY_MS * 2);
+    expect(host.players()[1]).toMatchObject({ name: 'P1', connected: true, syncOk: false });
+
+    await jest.advanceTimersByTimeAsync(SYNC_TIME);
+    expect(host.players().map((p) => p.syncOk)).toEqual([true, true]);
+    host.startRound(10000, 'blind');
+    expect(host.round()).not.toBeNull();
+  });
+
+  /** Round 1 is played, then P1's app restarts: a fresh session on a clock unrelated to the old one. */
+  async function restartMidMatch() {
+    const { hostT, host, players } = await stage(2);
+    host.startRound(10000, 'blind');
+    await jest.advanceTimersByTimeAsync(ONE_WAY_MS);
+    players[0].session.submit(10000, null);
+    players[1].session.submit(10500, null);
+    await jest.advanceTimersByTimeAsync(10 * ONE_WAY_MS);
+    unlink(hostT, players[1].t, 'peer1');
+
+    const t = new FakeTransport(250000);
+    link(hostT, t, 'peer9', ONE_WAY_MS);
+    const session = new PlayerSession(t, 'P1');
+    session.join();
+    await jest.advanceTimersByTimeAsync(ONE_WAY_MS * 2);
+    expect(session.playerId).toBe(host.players()[1].id);
+    expect(host.players()[1].syncOk).toBe(false);
+    return { hostT, host, t, session };
+  }
+
+  const sendRound = (hostT: FakeTransport, goAtHostMs: number) =>
+    hostT.send('peer9', JSON.stringify({ t: 'round', roundId: 9, targetMs: 10000, visibility: 'blind', goAtHostMs }));
+
+  it('holds a round that arrives before the first sync until the offset is known', async () => {
+    const { hostT, host, session } = await restartMidMatch();
+    const goAtHostMs = hostT.now() + 3000;
+    sendRound(hostT, goAtHostMs);
+    await jest.advanceTimersByTimeAsync(ONE_WAY_MS);
+    expect(session.round).toBeNull();
+
+    await jest.advanceTimersByTimeAsync(SYNC_TIME);
+    expect(host.players()[1].syncOk).toBe(true);
+    expect(session.state).toBe('countdown');
+    // host clock 1000 ahead of true time, this phone 250000 ahead
+    expect(session.round!.goAtLocalMs).toBeCloseTo(goAtHostMs + 249000, 6);
+  });
+
+  it('sits out with no time when Go comes before the first sync can finish', async () => {
+    const { hostT, t, session } = await restartMidMatch();
+    sendRound(hostT, hostT.now() + 500);
+    await jest.advanceTimersByTimeAsync(SYNC_TIME);
+    expect(session.round).toBeNull();
+    expect(session.state).not.toBe('countdown');
+    expect(t.sent.map((m) => JSON.parse(m.data)).filter((m) => m.t === 'result')).toEqual([
+      { t: 'result', roundId: 9, elapsedMs: null, voidReason: null },
+    ]);
+  });
+});
+
 describe('results', () => {
   it('sends the result and shows its own reveal', async () => {
     const { host, players } = await stage(2);
