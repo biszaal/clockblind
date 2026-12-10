@@ -23,7 +23,7 @@ export type ToHost =
 export type ToPlayer =
   | { t: "welcome"; playerId: PlayerId; name: string }
   | { t: "reject"; reason: "version" | "full" | "in_match" }
-  | { t: "pong"; t0: number; t1: number }
+  | { t: "pong"; t0: number; t1: number; t3: number }
   | {
       t: "round";
       roundId: number;
@@ -122,8 +122,8 @@ export function decodeToPlayer(raw: string): ToPlayer | null {
         ? { t: "reject", reason: o.reason as "version" | "full" | "in_match" }
         : null;
     case "pong":
-      return isNum(o.t0) && isNum(o.t1)
-        ? { t: "pong", t0: o.t0, t1: o.t1 }
+      return isNum(o.t0) && isNum(o.t1) && isNum(o.t3)
+        ? { t: "pong", t0: o.t0, t1: o.t1, t3: o.t3 }
         : null;
     case "round": {
       const visibility = parseVisibility(o.visibility);

@@ -9,6 +9,8 @@ export type SyncSample = {
   t0: number;
   /** Host clock when the ping arrived. */
   t1: number;
+  /** Host clock just before the reply was sent. */
+  t3: number;
   /** Phone clock when the reply arrived. */
   t2: number;
 };
@@ -22,9 +24,16 @@ export type SyncEstimate = {
   used: number;
 };
 
-/** Offset (host minus phone) and round trip for one exchange, assuming equal travel each way. */
+/**
+ * Offset (host minus phone) and round trip for one exchange, assuming equal
+ * travel each way. The host's time between receiving and replying (t1 to t3)
+ * is taken out, so a busy host does not bias the offset.
+ */
 export function sampleOffset(s: SyncSample): { offsetMs: number; rttMs: number } {
-  return { offsetMs: s.t1 - (s.t0 + s.t2) / 2, rttMs: s.t2 - s.t0 };
+  return {
+    offsetMs: (s.t1 - s.t0 + (s.t3 - s.t2)) / 2,
+    rttMs: s.t2 - s.t0 - (s.t3 - s.t1),
+  };
 }
 
 function median(sorted: readonly number[]): number {

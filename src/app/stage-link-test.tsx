@@ -81,14 +81,14 @@ function LinkTestScreen() {
         if (peerId === HOST_PEER_ID) {
           const msg = decodeToPlayer(data);
           if (msg?.t === 'pong') {
-            pendingPongs.current.get(msg.t0)?.({ t0: msg.t0, t1: msg.t1, t2: receivedAt });
+            pendingPongs.current.get(msg.t0)?.({ t0: msg.t0, t1: msg.t1, t3: msg.t3, t2: receivedAt });
             return;
           }
         } else {
           // Acting as host: answer pings straight away, stamped on arrival.
           const msg = decodeToHost(data);
           if (msg?.t === 'ping') {
-            ClockblindLink.send(peerId, encode({ t: 'pong', t0: msg.t0, t1: receivedAt }));
+            ClockblindLink.send(peerId, encode({ t: 'pong', t0: msg.t0, t1: receivedAt, t3: ClockblindLink.now() }));
             return;
           }
         }

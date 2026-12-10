@@ -22,7 +22,7 @@ const toPlayer: ToPlayer[] = [
   { t: "reject", reason: "version" },
   { t: "reject", reason: "full" },
   { t: "reject", reason: "in_match" },
-  { t: "pong", t0: 10, t1: 1010.25 },
+  { t: "pong", t0: 10, t1: 1010.25, t3: 1012.5 },
   {
     t: "round",
     roundId: 1,
@@ -197,6 +197,8 @@ describe("decodeToPlayer rejects", () => {
 
   it("bad pong", () => {
     expect(decodeToPlayer('{"t":"pong","t0":1}')).toBeNull();
+    expect(decodeToPlayer('{"t":"pong","t0":1,"t1":2}')).toBeNull();
+    expect(decodeToPlayer('{"t":"pong","t0":1,"t1":2,"t3":"3"}')).toBeNull();
   });
 
   it("bad reveal", () => {
