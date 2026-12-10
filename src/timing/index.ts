@@ -15,6 +15,7 @@ export {
   MIN_ELAPSED_MS,
   initialRound,
   roundReducer,
+  stagePressEvents,
   type RoundEvent,
   type RoundState,
   type VoidReason,

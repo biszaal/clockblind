@@ -8,6 +8,7 @@ import {
   initialRound,
   roundReducer,
   scoreRound,
+  stagePressEvents,
   type RoundEvent,
   type RoundState,
   type Visibility,
@@ -166,8 +167,12 @@ export function RoundStage({ mode, targetMs, visibility, label, onStopped, onVoi
       send({ type: 'second_touch' });
       return;
     }
-    // Stage: the host's Go starts the clock. A press only ever stops it.
-    if (goAtTs !== undefined && current.current.status !== 'running') {
+    // Stage: the host's Go starts the clock, and the tap's own timestamp decides
+    // whether it came before or after Go. A press never starts the clock.
+    if (goAtTs !== undefined) {
+      for (const stageEvent of stagePressEvents(current.current, goAtTs, timestamp)) {
+        send(stageEvent);
+      }
       return;
     }
     send({ type: 'press', ts: timestamp });

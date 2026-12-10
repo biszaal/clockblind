@@ -1,5 +1,6 @@
-import { MIN_ELAPSED_MS, initialRound, roundReducer, type RoundState } from '@/timing';
+import { MIN_ELAPSED_MS, initialRound, roundReducer, stagePressEvents, type RoundEvent, type RoundState } from '@/timing';
 
+const play = (state: RoundState, events: RoundEvent[]) => events.reduce(roundReducer, state);
 const running = (startTs = 1000): RoundState => ({ status: 'running', startTs });
 
 describe('roundReducer', () => {
@@ -86,6 +87,41 @@ describe('roundReducer', () => {
       expect(roundReducer(live, { type: 'arm', goTs: 5000 })).toBe(live);
       expect(roundReducer(initialRound, { type: 'go' })).toBe(initialRound);
       expect(roundReducer(live, { type: 'go' })).toBe(live);
+    });
+
+    describe('a stage tap is judged by its own timestamp, not by when JS runs', () => {
+      const armed = roundReducer(initialRound, { type: 'arm', goTs: 5000 });
+      const live = roundReducer(armed, { type: 'go' });
+
+      it('a tap stamped before Go does nothing, even if the go tick already ran', () => {
+        expect(stagePressEvents(armed, 5000, 4990)).toEqual([]);
+        expect(stagePressEvents(live, 5000, 4990)).toEqual([]);
+        expect(play(live, stagePressEvents(live, 5000, 4990))).toBe(live);
+      });
+
+      it('a tap stamped after Go, delivered before the go tick, goes then voids as too fast', () => {
+        const events = stagePressEvents(armed, 5000, 5100);
+        expect(events).toEqual([{ type: 'go' }, { type: 'press', ts: 5100 }]);
+        expect(play(armed, events)).toEqual({ status: 'voided', reason: 'too_fast' });
+      });
+
+      it('a late tap while still armed goes then stops with the right elapsed', () => {
+        expect(play(armed, stagePressEvents(armed, 5000, 15009.6))).toEqual({ status: 'stopped', elapsedMs: 10009 });
+      });
+
+      it('a tap exactly at Go counts and is too fast', () => {
+        expect(play(armed, stagePressEvents(armed, 5000, 5000))).toEqual({ status: 'voided', reason: 'too_fast' });
+      });
+
+      it('a normal stop while running just presses', () => {
+        expect(stagePressEvents(live, 5000, 9000)).toEqual([{ type: 'press', ts: 9000 }]);
+      });
+
+      it('never starts or retries: voided, stopped and idle ignore taps', () => {
+        expect(stagePressEvents({ status: 'voided', reason: 'too_fast' }, 5000, 9000)).toEqual([]);
+        expect(stagePressEvents({ status: 'stopped', elapsedMs: 4000 }, 5000, 9000)).toEqual([]);
+        expect(stagePressEvents(initialRound, 5000, 9000)).toEqual([]);
+      });
     });
 
     // Stage gives no retry: RoundStage with goAtTs never dispatches a press-to-start,

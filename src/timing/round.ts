@@ -57,3 +57,20 @@ export function roundReducer(state: RoundState, event: RoundEvent): RoundState {
       return initialRound;
   }
 }
+
+/**
+ * Stage: which events a tap stamped `ts` should produce, judged by the tap's own
+ * timestamp rather than by whether the JS thread has run the go tick yet.
+ * - Before Go (`ts < goTs`): nothing, even if the state is already running.
+ * - At or after Go while still armed: go, then the press (a stop under 300 ms voids).
+ * - Running: just the press. Idle, voided and stopped: nothing (no press-to-start, no retry).
+ */
+export function stagePressEvents(state: RoundState, goTs: number, ts: number): RoundEvent[] {
+  if (ts < goTs) {
+    return [];
+  }
+  if (state.status === 'armed') {
+    return [{ type: 'go' }, { type: 'press', ts }];
+  }
+  return state.status === 'running' ? [{ type: 'press', ts }] : [];
+}
