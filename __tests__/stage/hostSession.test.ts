@@ -175,6 +175,24 @@ describe('results and reveal', () => {
     expect(host.lastOutcome()).toEqual({ winners: [idOf(host, 'B')], replay: false });
   });
 
+  it('places the round winner first even when another player has a smaller raw error', () => {
+    const { t, host } = lobby(['A', 'B', 'C']);
+    host.startRound(TARGET, 'blind');
+    result(t, 'peer0', 1, 9999); // shows 9.99, raw -1 ms
+    result(t, 'peer1', 1, 10009); // shows 10.00, raw +9 ms: the winner
+    result(t, 'peer2', 1, null);
+
+    expect(host.lastOutcome()?.winners).toEqual([idOf(host, 'B')]);
+    expect(host.lastReveal()?.map((r) => [r.name, r.place])).toEqual([
+      ['B', 1],
+      ['A', 2],
+      ['C', null],
+    ]);
+    expect(t.last('peer1')).toMatchObject({ mine: { elapsedMs: 10009, place: 1 }, points: 1 });
+    expect(t.last('peer0')).toMatchObject({ mine: { elapsedMs: 9999, place: 2 }, points: 0 });
+    expect(t.last('peer2')).toMatchObject({ mine: { elapsedMs: null, place: null }, points: 0 });
+  });
+
   it('gives a missing player no time when the round times out, and still reveals', () => {
     const { t, host } = lobby(['A', 'B']);
     host.startRound(TARGET, 'blind');

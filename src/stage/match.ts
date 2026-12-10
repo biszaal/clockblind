@@ -1,3 +1,4 @@
+import type { RankedResult } from '@/party';
 import { displayErrorHundredths, errorMs } from '@/timing';
 
 import type { PlayerId } from './protocol';
@@ -14,6 +15,20 @@ export type MatchState = {
   winner: PlayerId | null;
 };
 
+type Score = { display: number; raw: number };
+
+function scoreOf(elapsedMs: number, targetMs: number): Score {
+  return {
+    display: Math.abs(displayErrorHundredths(elapsedMs, targetMs)),
+    raw: Math.abs(errorMs(elapsedMs, targetMs)),
+  };
+}
+
+/** The match rule: closest displayed error first, then closest raw ms. 0 means an exact tie. */
+function compareScores(a: Score, b: Score): number {
+  return a.display - b.display || a.raw - b.raw;
+}
+
 /**
  * Closest displayed error wins; ties on the display fall back to the raw ms
  * error; players still level on raw ms all win. Untimed players cannot win, and
@@ -24,23 +39,43 @@ export function roundWinners(
   targetMs: number,
 ): RoundOutcome {
   const timed = entries.flatMap((e) =>
-    e.elapsedMs === null
-      ? []
-      : [
-          {
-            id: e.id,
-            display: Math.abs(displayErrorHundredths(e.elapsedMs, targetMs)),
-            raw: Math.abs(errorMs(e.elapsedMs, targetMs)),
-          },
-        ],
+    e.elapsedMs === null ? [] : [{ id: e.id, score: scoreOf(e.elapsedMs, targetMs) }],
   );
   if (timed.length === 0) {
     return { winners: [], replay: true };
   }
-  const bestDisplay = Math.min(...timed.map((e) => e.display));
-  const level = timed.filter((e) => e.display === bestDisplay);
-  const bestRaw = Math.min(...level.map((e) => e.raw));
-  return { winners: level.filter((e) => e.raw === bestRaw).map((e) => e.id), replay: false };
+  const best = timed.reduce((a, b) => (compareScores(b.score, a.score) < 0 ? b : a)).score;
+  return { winners: timed.filter((e) => compareScores(e.score, best) === 0).map((e) => e.id), replay: false };
+}
+
+/**
+ * The round's results in the order the match rule decides them, so place 1 is
+ * always the round winner(s). Exact ties share a place (1, 1, 3); players with
+ * no time come last with place null. Input order breaks display-order ties.
+ */
+export function rankRound(
+  entries: readonly { name: string; elapsedMs: number | null }[],
+  targetMs: number,
+): RankedResult[] {
+  const timed = entries
+    .flatMap((e) =>
+      e.elapsedMs === null ? [] : [{ name: e.name, elapsedMs: e.elapsedMs, score: scoreOf(e.elapsedMs, targetMs) }],
+    )
+    .sort((a, b) => compareScores(a.score, b.score));
+  const ranked: RankedResult[] = [];
+  timed.forEach((e, i) => {
+    const tied = i > 0 && compareScores(timed[i - 1].score, e.score) === 0;
+    ranked.push({
+      name: e.name,
+      elapsedMs: e.elapsedMs,
+      errorMs: errorMs(e.elapsedMs, targetMs),
+      place: tied ? ranked[i - 1].place : i + 1,
+    });
+  });
+  const untimed = entries
+    .filter((e) => e.elapsedMs === null)
+    .map((e) => ({ name: e.name, elapsedMs: null, errorMs: null, place: null }));
+  return [...ranked, ...untimed];
 }
 
 export function newMatch(ids: readonly PlayerId[]): MatchState {

@@ -1,10 +1,11 @@
-import { MAX_PLAYERS, MIN_PLAYERS, rankResults, type RankedResult } from '@/party';
+import { MAX_PLAYERS, MIN_PLAYERS, type RankedResult } from '@/party';
 import { isValidTargetMs, type Visibility } from '@/timing';
 
 import {
   applyRound,
   eligiblePlayers,
   newMatch,
+  rankRound,
   roundWinners,
   type MatchState,
   type RoundOutcome,
@@ -326,10 +327,8 @@ export class HostSession {
       const p = byId.get(id);
       if (p && !r.results.has(id)) p.status = 'no_time';
     }
-    const names = r.ids.map((id) => byId.get(id)?.name ?? id);
-    this.reveal = rankResults(
-      names,
-      entries.map((e) => e.elapsedMs),
+    this.reveal = rankRound(
+      r.ids.map((id) => ({ name: byId.get(id)?.name ?? id, elapsedMs: r.results.get(id) ?? null })),
       r.targetMs,
     );
     const place = new Map(this.reveal.map((x) => [x.name, x.place]));

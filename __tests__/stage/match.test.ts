@@ -2,6 +2,7 @@ import {
   applyRound,
   eligiblePlayers,
   newMatch,
+  rankRound,
   roundWinners,
   WIN_POINTS,
   type MatchState,
@@ -101,5 +102,39 @@ describe('applyRound', () => {
 describe('eligiblePlayers', () => {
   it('is everyone outside sudden death', () => {
     expect(eligiblePlayers(newMatch(['a', 'b']), ['a', 'b'])).toEqual(['a', 'b']);
+  });
+});
+
+describe('rankRound', () => {
+  it('ranks by the match rule, so the round winner is first', () => {
+    // 10009 shows 10.00 (dead on); 9999 shows 9.99 though its raw error is smaller
+    const entries = [
+      { id: 'a', name: 'A', elapsedMs: 9999 },
+      { id: 'b', name: 'B', elapsedMs: 10009 },
+    ];
+    expect(rankRound(entries, T)).toEqual([
+      { name: 'B', elapsedMs: 10009, errorMs: 9, place: 1 },
+      { name: 'A', elapsedMs: 9999, errorMs: -1, place: 2 },
+    ]);
+    expect(roundWinners(entries, T).winners).toEqual(['b']);
+  });
+
+  it('shares a place on an exact tie and puts no-time players last', () => {
+    const ranked = rankRound(
+      [
+        { name: 'N', elapsedMs: null },
+        { name: 'C', elapsedMs: 10100 },
+        { name: 'A', elapsedMs: 10030 },
+        { name: 'B', elapsedMs: 9970 },
+      ],
+      T,
+    );
+    expect(ranked.map((r) => [r.name, r.place])).toEqual([
+      ['A', 1],
+      ['B', 1],
+      ['C', 3],
+      ['N', null],
+    ]);
+    expect(ranked[3]).toEqual({ name: 'N', elapsedMs: null, errorMs: null, place: null });
   });
 });
