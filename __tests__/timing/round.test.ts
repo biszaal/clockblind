@@ -53,4 +53,42 @@ describe('roundReducer', () => {
   it('resets to idle', () => {
     expect(roundReducer(running(), { type: 'reset' })).toEqual(initialRound);
   });
+
+  describe('scheduled start (Stage)', () => {
+    it('an armed round ignores presses before Go', () => {
+      const armed = roundReducer(initialRound, { type: 'arm', goTs: 5000 });
+      expect(roundReducer(armed, { type: 'press', ts: 4990 })).toBe(armed);
+    });
+
+    it('Go starts the clock at the scheduled time, not when it is dispatched', () => {
+      const running = roundReducer(roundReducer(initialRound, { type: 'arm', goTs: 5000 }), { type: 'go' });
+      expect(running).toEqual({ status: 'running', startTs: 5000 });
+      expect(roundReducer(running, { type: 'press', ts: 15009.6 })).toEqual({ status: 'stopped', elapsedMs: 10009 });
+    });
+
+    it('a stop under 300 ms after Go is too fast', () => {
+      const running = roundReducer(roundReducer(initialRound, { type: 'arm', goTs: 5000 }), { type: 'go' });
+      expect(roundReducer(running, { type: 'press', ts: 5200 })).toEqual({ status: 'voided', reason: 'too_fast' });
+    });
+
+    it('leaving the app during the countdown voids', () => {
+      const armed = roundReducer(initialRound, { type: 'arm', goTs: 5000 });
+      expect(roundReducer(armed, { type: 'background' })).toEqual({ status: 'voided', reason: 'background' });
+    });
+
+    it('a second touch during the countdown voids', () => {
+      const armed = roundReducer(initialRound, { type: 'arm', goTs: 5000 });
+      expect(roundReducer(armed, { type: 'second_touch' })).toEqual({ status: 'voided', reason: 'second_touch' });
+    });
+
+    it('arm only applies from idle, and go only from armed', () => {
+      const live = running(1000);
+      expect(roundReducer(live, { type: 'arm', goTs: 5000 })).toBe(live);
+      expect(roundReducer(initialRound, { type: 'go' })).toBe(initialRound);
+      expect(roundReducer(live, { type: 'go' })).toBe(live);
+    });
+
+    // Stage gives no retry: RoundStage with goAtTs never dispatches a press-to-start,
+    // so the reducer keeps today's "a void can start a fresh run" rule unchanged.
+  });
 });

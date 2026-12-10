@@ -8,6 +8,8 @@ export const MIN_ELAPSED_MS = 300;
 
 export type RoundState =
   | { status: 'idle' }
+  /** Stage: waiting for a scheduled Go at `goTs` (local, touch-timestamp base). */
+  | { status: 'armed'; goTs: number }
   | { status: 'running'; startTs: number }
   | { status: 'stopped'; elapsedMs: number }
   | { status: 'voided'; reason: VoidReason };
@@ -19,11 +21,18 @@ export type RoundEvent =
   | { type: 'second_touch' }
   /** The app left the foreground. */
   | { type: 'background' }
+  /** Stage: the round will start at `goTs`. Presses are ignored until Go. */
+  | { type: 'arm'; goTs: number }
+  /** Stage: Go time reached. The clock starts at the scheduled `goTs`, not now. */
+  | { type: 'go' }
   | { type: 'reset' };
 
 export const initialRound: RoundState = { status: 'idle' };
 
-/** idle → running → stopped | voided. A void can start a fresh run. */
+/**
+ * idle → running → stopped | voided. A void can start a fresh run.
+ * Stage: idle → armed → running (at the scheduled Go) → stopped | voided.
+ */
 export function roundReducer(state: RoundState, event: RoundEvent): RoundState {
   switch (event.type) {
     case 'press':
@@ -37,9 +46,13 @@ export function roundReducer(state: RoundState, event: RoundEvent): RoundState {
           : { status: 'stopped', elapsedMs: elapsed };
       }
       return state;
+    case 'arm':
+      return state.status === 'idle' ? { status: 'armed', goTs: event.goTs } : state;
+    case 'go':
+      return state.status === 'armed' ? { status: 'running', startTs: state.goTs } : state;
     case 'second_touch':
     case 'background':
-      return state.status === 'running' ? { status: 'voided', reason: event.type } : state;
+      return state.status === 'running' || state.status === 'armed' ? { status: 'voided', reason: event.type } : state;
     case 'reset':
       return initialRound;
   }

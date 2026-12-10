@@ -42,6 +42,8 @@ The clocks share a base on both phones. Decision: elapsed time comes from `nativ
 - **Peek** hides the digits on the UI thread once the display passes 3.00 s. **Blind** never mounts the running digits at all, so there is nothing that could flash.
 - **Debug log:** in development builds, each stop logs `[round] raw … ms -> stored … ms -> shows …` to the Metro console.
 
+**Scheduled start (Stage).** In Stage the host counts down and the round starts at an agreed instant instead of on a tap. `RoundStage` takes `goAtTs`, a local timestamp on the touch-timestamp base (comparable with `performance.now()`). The reducer goes `idle` → `armed` → `running`: `go` sets `startTs` to the scheduled `goAtTs`, not to when `go` happened to be dispatched, so a late `requestAnimationFrame` tick costs nothing. Elapsed is the stop tap's `nativeEvent.timestamp` minus `goAtTs`, then the same `toWholeMs` truncation and 300 ms too-fast rule. Presses while `armed` are ignored, and with `goAtTs` set a press never starts the clock (no press-to-start, no retry after a void). Leaving the app or a second finger voids during the countdown as well as mid-run. The 3-2-1 and the Go check poll `performance.now()` every animation frame. The running display counts from `goAtTs` using the UI-thread frame timestamp (`frame.timestamp`, the display link on iOS and the Choreographer frame time on Android, the same monotonic clocks); it is cosmetic only and the result never comes from it.
+
 All three modes (solo, daily, party) run a round through the same `src/ui/RoundStage.tsx`, so the rules above apply everywhere.
 
 ## Phase 3 rules, as built
