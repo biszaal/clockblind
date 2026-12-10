@@ -1,0 +1,9 @@
+{
+  "platforms": ["android", "apple"],
+  "apple": {
+    "modules": ["ClockblindLinkModule"]
+  },
+  "android": {
+    "modules": ["expo.modules.clockblindlink.ClockblindLinkModule"]
+  }
+}
