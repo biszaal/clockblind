@@ -14,6 +14,8 @@ const toHost: ToHost[] = [
   { t: "result", roundId: 3, elapsedMs: null, voidReason: "background" },
   { t: "result", roundId: 4, elapsedMs: null, voidReason: "too_fast" },
   { t: "result", roundId: 5, elapsedMs: null, voidReason: "second_touch" },
+  { t: "sync", ok: true, bestRttMs: 6.25 },
+  { t: "sync", ok: false, bestRttMs: 48 },
   { t: "bye" },
 ];
 
@@ -112,6 +114,11 @@ describe("decodeToHost rejects", () => {
       '{"t":"result","roundId":1,"elapsedMs":"9","voidReason":null}',
     ],
     ["voidReason missing", '{"t":"result","roundId":1,"elapsedMs":5}'],
+    ["sync ok not a boolean", '{"t":"sync","ok":1,"bestRttMs":5}'],
+    ["sync ok missing", '{"t":"sync","bestRttMs":5}'],
+    ["sync rtt missing", '{"t":"sync","ok":true}'],
+    ["sync rtt string", '{"t":"sync","ok":true,"bestRttMs":"5"}'],
+    ["sync rtt negative", '{"t":"sync","ok":true,"bestRttMs":-1}'],
   ])("%s", (_label, raw) => {
     expect(decodeToHost(raw)).toBeNull();
   });

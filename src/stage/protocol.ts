@@ -18,6 +18,8 @@ export type ToHost =
       elapsedMs: number | null;
       voidReason: VoidReason | null;
     }
+  /** Sent after each clock sync so the host can hold Start while a link is weak. */
+  | { t: "sync"; ok: boolean; bestRttMs: number }
   | { t: "bye" };
 
 export type ToPlayer =
@@ -48,6 +50,11 @@ const VOID_REASONS: readonly string[] = [
   "second_touch",
 ];
 const REJECT_REASONS: readonly string[] = ["version", "full", "in_match"];
+
+/** A name as it goes on the wire: trimmed, at most 16 characters, never blank. */
+export function cleanName(raw: string): string {
+  return raw.trim().slice(0, MAX_NAME_LENGTH) || "Player";
+}
 
 export function encode(msg: ToHost | ToPlayer): string {
   return JSON.stringify(msg);
@@ -102,6 +109,10 @@ export function decodeToHost(raw: string): ToHost | null {
         voidReason: voidReason as VoidReason | null,
       };
     }
+    case "sync":
+      return typeof o.ok === "boolean" && isNum(o.bestRttMs) && o.bestRttMs >= 0
+        ? { t: "sync", ok: o.ok, bestRttMs: o.bestRttMs }
+        : null;
     case "bye":
       return { t: "bye" };
     default:
