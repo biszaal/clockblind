@@ -39,6 +39,7 @@ This is two pieces of work, shipped in order:
 
 ## Constraints
 
+- Studio exception (Bishal, 12 Dec 2026): the studio's standing TikTok-first rule says "No in-app camera". Clockblind is an exception for Stage mode only: the host uses its front camera as a live preview, and the app never records, saves or sends the frames. Every other Clockblind mode stays camera-free.
 - Expo SDK 58, React Native 0.88.1, Expo Router, development builds (no Expo Go), EAS builds. Native code goes in an Expo module or config plugin; `ios/` and `android/` stay generated.
 - Timing rules from `docs/timing.md` still apply: elapsed time comes from `nativeEvent.timestamp` on press-in, never `Date.now()`; times are stored truncated to whole ms; grades use the displayed hundredths; the existing void rules apply where they make sense.
 - Touch timestamps and `performance.now()` share a base on both platforms (iOS mach clock / `systemUptime`; Android `CLOCK_MONOTONIC`, `uptimeMillis`). Sync must use this same base.
