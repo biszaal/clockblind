@@ -4,7 +4,13 @@ English (UK). Plain wording for App Store Connect and Play Console. Do not put â
 
 Suggested category: Games, Casual. Age rating is a form you fill in: the app has no ads, no accounts and no unrestricted web. Party names are typed in the room and leave the phone only on a picture the group chooses to share. There is no public feed.
 
-Privacy URL: host `docs/PRIVACY.md` and paste that URL. It is not in the app binary yet (`PRIVACY_POLICY_URL` is empty; Settings opens the in-app note until the constant is set).
+Privacy URL: <https://biszaal.github.io/clockblind/privacy/>
+
+Support URL (App Store): <https://biszaal.github.io/clockblind/support/>
+
+Marketing URL (optional): <https://biszaal.github.io/clockblind/>
+
+The pages are in `site/` and go live through the Pages workflow when they reach `main`.
 
 ## App Store
 
@@ -111,3 +117,10 @@ eas build --profile production --platform android
 ```
 
 Set `EXPO_PUBLIC_POSTHOG_API_KEY` and `EXPO_PUBLIC_POSTHOG_HOST` on the production environment before that build if analytics should be on. See `.env.example`.
+
+The `production` submit profile has both platforms. iOS uses the team ID and App Store Connect app ID already in `eas.json`. Android uploads to the internal testing track as a draft, so nothing rolls out until the release is finished by hand in Play Console. Android needs two things first: the app created in Play Console, and a Google service account key assigned to the app on EAS (`eas credentials --platform android`). The key is never committed: `eas.json` has no `serviceAccountKeyPath`, so EAS uses the key stored for the app.
+
+```bash
+eas submit --profile production --platform ios
+eas submit --profile production --platform android
+```
