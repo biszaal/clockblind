@@ -6,7 +6,7 @@ import { ScreenHeader } from '@/ui/ScreenHeader';
 import { useTheme, type Palette } from '@/ui/theme';
 import { useType } from '@/ui/type';
 
-/** In-app copy of the privacy note. The page to host for the stores is docs/PRIVACY.md. */
+/** In-app copy of the privacy note, used only if PRIVACY_POLICY_URL is empty. The public page is site/privacy/. */
 export default function PrivacyScreen() {
   const theme = useTheme();
   const styles = makeStyles(theme, useType());

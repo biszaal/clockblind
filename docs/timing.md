@@ -78,7 +78,7 @@ All three modes (solo, daily, party) run a round through the same `src/ui/RoundS
 - **High contrast:** off by default. It swaps in `highContrastDark` and `highContrastLight`.
 - **Filming mode:** off by default. It hides extra controls and enlarges the clock and the result. It does not use the camera.
 - **No sound setting:** the MVP plays no sounds, so there is nothing to switch. That is the “sound off by default” decision.
-- **Privacy policy:** `PRIVACY_POLICY_URL` is empty until the note in `docs/PRIVACY.md` is hosted. Settings opens an in-app copy of that note in the meantime, and opens the hosted page once the constant is set.
+- **Privacy policy:** `PRIVACY_POLICY_URL` is <https://biszaal.github.io/clockblind/privacy/> (`site/privacy/index.html`). Settings opens it. The in-app copy of the note is the fallback if the constant is empty.
 - **Version** comes from `app.json`.
 - **Reset my stats** asks for confirmation, then clears bests, history and daily records. Settings are kept.
 

@@ -28,7 +28,7 @@ Clockblind follows the handoff of 25 Nov 2026 and the Notion page "Clockblind â€
 | Constant | Value now | What to do |
 | --- | --- | --- |
 | `DAILY_START_DATE` | `2026-11-25` | The UTC date of daily #1. Set the real launch date. Earlier dates show no number. |
-| `PRIVACY_POLICY_URL` | empty | Host `docs/PRIVACY.md` and paste the URL here. Until then, Settings opens the in-app note. |
+| `PRIVACY_POLICY_URL` | <https://biszaal.github.io/clockblind/privacy/> | `site/privacy/index.html`, published by the Pages workflow. Settings opens it; the in-app note is the fallback if the constant is ever emptied. |
 | `STORE_URL` | empty | Paste the real store link when it exists. Until then the share card prints no URL. |
 
 ## Other plan decisions
