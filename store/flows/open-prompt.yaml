@@ -1,0 +1,13 @@
+# iOS 27 may ask "Open in “Clockblind”?" before following a clockblind:// link.
+# Maestro sees the Open button but a tap on it by text is ignored, so tap its spot,
+# and keep going while prompts are showing (they queue if links pile up).
+appId: com.biszaal.clockblind
+---
+- extendedWaitUntil: { visible: "Open in .*", timeout: 4000, optional: true }
+- repeat:
+    while:
+      visible: "Open in .*"
+    times: 5
+    commands:
+      - tapOn: { point: "57%,51%" }
+      - extendedWaitUntil: { notVisible: "Open in .*", timeout: 2000, optional: true }

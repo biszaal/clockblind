@@ -1,0 +1,82 @@
+# Store screenshots on Android. Same shots as screenshots.yaml, but driven through the
+# app's own screens: Maestro's openLink on Android drops the link's query string, so
+# clockblind://round?... arrives with no target. Links with no query (clockblind://solo)
+# work, and are used to reach Solo and Party, which can sit below the fold on Home.
+# Shot 3 is a real played result here.
+appId: com.biszaal.clockblind
+---
+- launchApp:
+    clearState: true
+
+# Seed solo bests: Blind at 10.00, 5.00 and 15.00.
+- runFlow: { file: android-solo.yaml, env: { TARGET: "10.00", VIS: Blind, WAIT: 9200 } }
+- runFlow: { file: android-solo.yaml, env: { TARGET: "5.00", VIS: Blind, WAIT: 4300 } }
+- runFlow: { file: android-solo.yaml, env: { TARGET: "15.00", VIS: Blind, WAIT: 14100 } }
+
+# 1. Home
+- launchApp: { stopApp: true }
+- extendedWaitUntil: { visible: "Play 10.00 blind", timeout: 10000 }
+- runFlow: { file: wait.yaml, env: { MS: 800 } }
+- takeScreenshot: 01-home
+
+# 2. A Blind round, running: the clock is hidden.
+- tapOn: "Play 10.00 blind"
+- tapOn: "Start the clock"
+- runFlow: { file: wait.yaml, env: { MS: 2500 } }
+- takeScreenshot: 02-blind-round
+
+# 3. A result, played for real.
+- launchApp: { stopApp: true }
+- tapOn: "Play 10.00 blind"
+- tapOn: "Start the clock"
+# Waits here are about 3 s shorter than on iOS: on the Android emulator Maestro waits for the
+# screen to settle before each tap, and that adds about 3 s while the clock runs.
+- runFlow: { file: wait.yaml, env: { MS: 7050 } }
+- tapOn: "Stop the clock"
+- extendedWaitUntil: { visible: "Share result", timeout: 10000 }
+- runFlow: { file: wait.yaml, env: { MS: 1500 } }
+- takeScreenshot: 03-result
+
+# 4. A Visible round, running. Short wait: the screenshot itself waits for the screen
+# to settle, which adds seconds while the clock runs. Not stopped, so not recorded.
+- launchApp: { stopApp: true }
+- extendedWaitUntil: { visible: "Play 10.00 blind", timeout: 30000 } # a link sent before the app is ready is dropped
+- openLink: clockblind://solo
+- tapOn: "10.00 seconds"
+- tapOn: "Visible"
+- tapOn: "Start at 10.00"
+- tapOn: "Start the clock"
+- runFlow: { file: wait.yaml, env: { MS: 300 } }
+- takeScreenshot: 04-visible-round
+
+# 5. A party of four, played through to the reveal.
+- launchApp: { stopApp: true }
+- extendedWaitUntil: { visible: "Play 10.00 blind", timeout: 30000 } # a link sent before the app is ready is dropped
+- openLink: clockblind://party
+- tapOn: "Player 1 name"
+- inputText: Maya
+- tapOn: "Player 2 name"
+- inputText: Sam
+- hideKeyboard
+- tapOn: "Add player"
+- tapOn: "Player 3 name"
+- inputText: Priya
+- hideKeyboard
+- tapOn: "Add player"
+- tapOn: "Player 4 name"
+- inputText: Leo
+- hideKeyboard
+- tapOn: "Start: 4 players at 10.00"
+- runFlow: { file: party-turn.yaml, env: { NAME: Maya, NEXT: "Pass to Sam", WAIT: 6950 } }
+- runFlow: { file: party-turn.yaml, env: { NAME: Sam, NEXT: "Pass to Priya", WAIT: 7300 } }
+- runFlow: { file: party-turn.yaml, env: { NAME: Priya, NEXT: "Pass to Leo", WAIT: 6750 } }
+- runFlow: { file: party-turn.yaml, env: { NAME: Leo, NEXT: "See the results", WAIT: 7100 } }
+- runFlow: { file: wait.yaml, env: { MS: 1500 } }
+- takeScreenshot: 05-party-reveal
+
+# 6. Solo setup: target and clock choice.
+- launchApp: { stopApp: true }
+- extendedWaitUntil: { visible: "Play 10.00 blind", timeout: 30000 } # a link sent before the app is ready is dropped
+- openLink: clockblind://solo
+- runFlow: { file: wait.yaml, env: { MS: 1000 } }
+- takeScreenshot: 06-solo-setup

@@ -1,0 +1,11 @@
+# iPad only: Home in landscape, where the layout goes two-column. (A landscape result
+# shot is left out: its Best row is cut off behind the buttons, a layout bug to fix first.)
+# Runs after screenshots.yaml, so the solo bests are already there.
+appId: com.biszaal.clockblind
+---
+- setOrientation: LANDSCAPE_LEFT
+- launchApp: { stopApp: true }
+- extendedWaitUntil: { visible: "Play 10.00 blind", timeout: 10000 }
+- runFlow: { file: wait.yaml, env: { MS: 1500 } }
+- takeScreenshot: 07-home-landscape
+- setOrientation: PORTRAIT

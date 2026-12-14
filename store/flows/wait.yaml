@@ -1,0 +1,7 @@
+# Waits MS milliseconds. Maestro has no sleep, so this waits for text that never appears.
+appId: com.biszaal.clockblind
+---
+- extendedWaitUntil:
+    visible: "__never_shown__"
+    timeout: ${MS}
+    optional: true

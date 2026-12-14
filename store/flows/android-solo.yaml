@@ -1,0 +1,14 @@
+# Android: plays one solo round through Solo setup (TARGET like "10.00", VIS like Blind),
+# stopping after WAIT ms. Starts from a fresh launch.
+appId: com.biszaal.clockblind
+---
+- launchApp: { stopApp: true }
+- extendedWaitUntil: { visible: "Play 10.00 blind", timeout: 30000 } # a link sent before the app is ready is dropped
+- openLink: clockblind://solo
+- tapOn: "${TARGET} seconds"
+- tapOn: "${VIS}"
+- tapOn: "Start at ${TARGET}"
+- tapOn: "Start the clock"
+- extendedWaitUntil: { visible: "__never_shown__", timeout: "${WAIT}", optional: true }
+- tapOn: "Stop the clock"
+- extendedWaitUntil: { visible: "Share result", timeout: 10000 }

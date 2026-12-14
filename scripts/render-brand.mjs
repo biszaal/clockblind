@@ -1,11 +1,19 @@
-// Renders the SVG masters in docs/brand/ to the PNGs app.json uses.
-// Run: npm run brand
+// Renders the SVG masters in docs/brand/ to the PNGs app.json uses, and the
+// Play feature graphic to store/. Run: npm run brand
 import { Resvg } from '@resvg/resvg-js';
 import { readFileSync, writeFileSync } from 'node:fs';
 import { crc32, deflateSync } from 'node:zlib';
 
 const brandDir = new URL('../docs/brand/', import.meta.url);
 const outDir = new URL('../assets/images/', import.meta.url);
+const repoDir = new URL('../', import.meta.url);
+
+// Geist and Geist Mono, the app's fonts, for SVGs that contain text.
+const fontFiles = [
+  'node_modules/@expo-google-fonts/geist/400Regular/Geist_400Regular.ttf',
+  'node_modules/@expo-google-fonts/geist/700Bold/Geist_700Bold.ttf',
+  'node_modules/@expo-google-fonts/geist-mono/600SemiBold/GeistMono_600SemiBold.ttf',
+].map((path) => new URL(path, repoDir).pathname);
 
 const jobs = [
   // iOS rejects app icons with an alpha channel, so these are written as opaque RGB.
@@ -15,11 +23,16 @@ const jobs = [
   { svg: 'clockblind-android-monochrome.svg', png: 'android-icon-monochrome.png', size: 1024 },
   { svg: 'clockblind-splash.svg', png: 'splash-icon.png', size: 512 },
   { svg: 'clockblind-splash-dark.svg', png: 'splash-icon-dark.png', size: 512 },
+  // Play rejects a feature graphic with alpha, so it is opaque too.
+  { svg: 'clockblind-feature-graphic.svg', png: '../../store/feature-graphic.png', size: 1024, opaque: true },
 ];
 
 for (const job of jobs) {
   const svg = readFileSync(new URL(job.svg, brandDir), 'utf8');
-  const image = new Resvg(svg, { fitTo: { mode: 'width', value: job.size } }).render();
+  const image = new Resvg(svg, {
+    fitTo: { mode: 'width', value: job.size },
+    font: { fontFiles, loadSystemFonts: false, defaultFontFamily: 'Geist' },
+  }).render();
   const png = job.opaque ? encodeOpaqueRgbPng(image.pixels, image.width, image.height) : image.asPng();
   writeFileSync(new URL(job.png, outDir), png);
   console.log(`${job.png.padEnd(30)} ${image.width}x${image.height}${job.opaque ? ' RGB' : ' RGBA'}`);
@@ -34,7 +47,7 @@ function encodeOpaqueRgbPng(rgba, width, height) {
     for (let x = 0; x < width; x++) {
       const src = (y * width + x) * 4;
       if (rgba[src + 3] !== 255) {
-        throw new Error(`Pixel ${x},${y} is not opaque; the icon SVG must fill its whole square`);
+        throw new Error(`Pixel ${x},${y} is not opaque; an opaque SVG must fill its whole canvas`);
       }
       const dst = y * stride + 1 + x * 3;
       raw[dst] = rgba[src];
