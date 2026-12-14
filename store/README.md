@@ -25,8 +25,6 @@ Everything except shot 3 is played for real by the flow, so the times change fro
 
 **Android is not captured yet.** The flow is ready (`flows/screenshots-android.yaml`); run `capture.sh` on Android when the emulator is free. On a 411 × 731 dp phone (the Pixel emulator with a 1080 × 1920 display override), some content starts below the fold: Home's Solo and Party rows, the fourth player on the party reveal, and the result's meter and grade. All of it scrolls into view, so this is not a bug, but those shots show less than the iPhone ones. The iPad landscape result has its Best row below the fold for the same reason, so it is not in the set.
 
-Home shows "Daily #20" because `DAILY_START_DATE` is still the placeholder. Re-capture after the launch date is set if the daily number should read low.
-
 ## Re-capture
 
 Install a Release build on the simulator or emulator, then run the script with its id and the folder name:
