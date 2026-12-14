@@ -37,7 +37,7 @@ The error band is `0`, within 0.05 s, within 0.10 s, within 0.25 s, or further. 
 
 ## App Store privacy details
 
-Answer the nutrition labels from the production build, which is intended to have PostHog on. If you ship a build with no key, say that the app collects no data.
+**1.0 ships without analytics** (Bishal, 13 Dec 2026): the EAS production environment has no PostHog keys, so the app sends nothing. For 1.0, answer App Store Connect with **Data Not Collected** and the Play Data safety form with **no data collected or shared**. The public policy says the same. The tables below are for a later build that turns PostHog on; update the public page first if that happens.
 
 Data is not linked to identity (there is no account) and is not used for tracking as Apple defines it (no advertising id, no data shared with data brokers).
 
