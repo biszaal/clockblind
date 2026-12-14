@@ -1,0 +1,62 @@
+# Store screenshots. Run through store/capture.sh, which sets dark mode and a clean
+# status bar, then copies the PNGs to store/screenshots/. Uses a Release build.
+appId: com.biszaal.clockblind
+---
+- launchApp:
+    clearState: true
+
+# Seed a few solo bests so Home is not empty. Blind only: Maestro waits for the screen
+# to stop moving before it taps, and a running Visible clock never stops, so a Visible
+# round would stop seconds late.
+- runFlow: { file: round.yaml, env: { TARGET: 10000, VIS: blind, WAIT: 9200 } }
+- launchApp: { stopApp: true }
+- runFlow: { file: round.yaml, env: { TARGET: 5000, VIS: blind, WAIT: 4300 } }
+- launchApp: { stopApp: true }
+- runFlow: { file: round.yaml, env: { TARGET: 15000, VIS: blind, WAIT: 14100 } }
+- launchApp: { stopApp: true }
+
+# 1. Home
+- extendedWaitUntil: { visible: "Play 10.00 blind", timeout: 10000 }
+- runFlow: { file: wait.yaml, env: { MS: 800 } }
+- takeScreenshot: 01-home
+
+# 2. A Blind round, running: the clock is hidden.
+- openLink: clockblind://round?targetMs=10000&visibility=blind
+- runFlow: open-prompt.yaml
+- tapOn: "Start the clock"
+- runFlow: { file: wait.yaml, env: { MS: 2500 } }
+- takeScreenshot: 02-blind-round
+- launchApp: { stopApp: true }
+
+# 3. A result: 10.00 target, stopped at 10.01.
+- openLink: clockblind://result?mode=solo&elapsedMs=10012&targetMs=10000&visibility=blind&newBest=1&bestMs=10012&previousBestMs=10187
+- runFlow: open-prompt.yaml
+- runFlow: { file: wait.yaml, env: { MS: 1500 } }
+- takeScreenshot: 03-result
+- launchApp: { stopApp: true }
+
+# 4. A Visible round, running. The wait is short because Maestro's screenshot also
+# waits for the screen to settle, which adds several seconds while the clock runs.
+# Rounds that are only photographed are not stopped, so they are not recorded.
+- openLink: clockblind://round?targetMs=10000&visibility=visible
+- runFlow: open-prompt.yaml
+- tapOn: "Start the clock"
+- runFlow: { file: wait.yaml, env: { MS: 300 } }
+- takeScreenshot: 04-visible-round
+- launchApp: { stopApp: true }
+
+# 5. A party of four, played through to the reveal.
+- openLink: 'clockblind://party/play?players=%5B%22Maya%22%2C%22Sam%22%2C%22Priya%22%2C%22Leo%22%5D&targetMs=10000&visibility=blind'
+- runFlow: open-prompt.yaml
+- runFlow: { file: party-turn.yaml, env: { NAME: Maya, NEXT: "Pass to Sam", WAIT: 9100 } }
+- runFlow: { file: party-turn.yaml, env: { NAME: Sam, NEXT: "Pass to Priya", WAIT: 9600 } }
+- runFlow: { file: party-turn.yaml, env: { NAME: Priya, NEXT: "Pass to Leo", WAIT: 8700 } }
+- runFlow: { file: party-turn.yaml, env: { NAME: Leo, NEXT: "See the results", WAIT: 9350 } }
+- runFlow: { file: wait.yaml, env: { MS: 1500 } }
+- takeScreenshot: 05-party-reveal
+- launchApp: { stopApp: true }
+
+# 6. Solo setup: target and clock choice.
+- tapOn: "Solo"
+- runFlow: { file: wait.yaml, env: { MS: 1000 } }
+- takeScreenshot: 06-solo-setup

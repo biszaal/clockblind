@@ -1,0 +1,15 @@
+# One party turn: NAME takes the phone, plays a round of WAIT ms, then taps NEXT.
+# The first tap after STOP is lost (STOP acts on finger down and its screen unmounts
+# while the finger is still on it), so the flow taps the "Locked in" heading first,
+# which does nothing, and then the button. See the device checklist note on this.
+appId: com.biszaal.clockblind
+---
+- extendedWaitUntil: { visible: "I’m ${NAME}, ready", timeout: 20000 }
+- tapOn: "I’m ${NAME}, ready"
+- extendedWaitUntil: { visible: "Start the clock", timeout: 20000 }
+- tapOn: "Start the clock"
+- extendedWaitUntil: { visible: "__never_shown__", timeout: "${WAIT}", optional: true }
+- tapOn: "Stop the clock"
+- extendedWaitUntil: { visible: "${NEXT}", timeout: 20000 }
+- tapOn: "Locked in"
+- tapOn: "${NEXT}"

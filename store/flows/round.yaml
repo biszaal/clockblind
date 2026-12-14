@@ -1,0 +1,8 @@
+# Plays one solo round: opens the round screen, starts, waits WAIT ms, stops.
+appId: com.biszaal.clockblind
+---
+- openLink: clockblind://round?targetMs=${TARGET}&visibility=${VIS}
+- runFlow: open-prompt.yaml
+- tapOn: "Start the clock"
+- runFlow: { file: wait.yaml, env: { MS: "${WAIT}" } }
+- tapOn: "Stop the clock"
