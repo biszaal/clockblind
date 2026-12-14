@@ -27,7 +27,7 @@ Clockblind follows the handoff of 25 Nov 2026 and the Notion page "Clockblind �
 
 | Constant | Value now | What to do |
 | --- | --- | --- |
-| `DAILY_START_DATE` | `2026-11-25` | The UTC date of daily #1. Set the real launch date. Earlier dates show no number. |
+| `DAILY_START_DATE` | `2026-12-14` | The UTC date of daily #1: the 1.0 launch day, set by Bishal on 13 Dec 2026. Earlier dates show no number. |
 | `PRIVACY_POLICY_URL` | <https://biszaal.github.io/clockblind/privacy/> | `site/privacy/index.html`, published by the Pages workflow. Settings opens it; the in-app note is the fallback if the constant is ever emptied. |
 | `STORE_URL` | empty | Paste the real store link when it exists. Until then the share card prints no URL. |
 
@@ -47,7 +47,7 @@ Clockblind follows the handoff of 25 Nov 2026 and the Notion page "Clockblind �
 
 - **Leaving the foreground** includes iOS `inactive` (Control Centre, the notification shade, the app switcher, an incoming call), because those can show a clock.
 - **Party reveal** prints the error to the millisecond (`+0.009 s`) so it matches the ranking. The time itself stays at 0.01 s.
-- **Daily reroll.** If a day’s hash equals the previous day’s raw target, a fixed `…-reroll` seed is used, so two days in a row never match. That is about 1 day in 1,200. The first collision from `DAILY_START_DATE` (`2026-11-25`) is 2027-09-25: the raw seed is 3.33 s, the same as 2027-09-24, and the reroll publishes 10.49 s. Checked by walking the raw seed and `dailyTargetMs` for 20 years (7,305 days) in Node. The Notion decision log says 27 Sep 2027 (2027-09-27). That date is off by two days: 2027-09-27 does not reroll.
+- **Daily reroll.** If a day’s hash equals the previous day’s raw target, a fixed `…-reroll` seed is used, so two days in a row never match. That is about 1 day in 1,200. The first collision after `DAILY_START_DATE` is 2027-09-25 (checked from `2026-11-25`, the earlier placeholder, so it holds for `2026-12-14` too): the raw seed is 3.33 s, the same as 2027-09-24, and the reroll publishes 10.49 s. Checked by walking the raw seed and `dailyTargetMs` for 20 years (7,305 days) in Node. The Notion decision log says 27 Sep 2027 (2027-09-27). That date is off by two days: 2027-09-27 does not reroll.
 - **Personal best.** The smaller displayed error wins. The smaller raw error breaks a tie. An exact tie keeps the older best.
 - **Peek** hides the digits on the UI thread once the display passes 3.00 s. **Blind** never mounts them.
 - **Phase 2 on a phone** was skipped at Bishal’s call. The device checklist in `docs/DEVICE_TEST_CHECKLIST.md` is still outstanding.
