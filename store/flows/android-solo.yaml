@@ -3,7 +3,7 @@
 appId: com.biszaal.clockblind
 ---
 - launchApp: { stopApp: true }
-- extendedWaitUntil: { visible: "Play 10.00 blind", timeout: 15000 } # a link sent before the app is ready is dropped
+- extendedWaitUntil: { visible: "Play 10.00 blind", timeout: 30000 } # a link sent before the app is ready is dropped
 - openLink: clockblind://solo
 - tapOn: "${TARGET} seconds"
 - tapOn: "${VIS}"

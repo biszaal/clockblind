@@ -28,10 +28,12 @@ else
   adb="adb -s $device"
   $adb shell cmd uimode night yes
   $adb shell settings put global sysui_demo_allowed 1
+  # Leave demo mode first: entering it again on top of an old session stacks extra network icons.
+  $adb shell am broadcast -a com.android.systemui.demo -e command exit
   $adb shell am broadcast -a com.android.systemui.demo -e command enter
   $adb shell am broadcast -a com.android.systemui.demo -e command clock -e hhmm 0941
   $adb shell am broadcast -a com.android.systemui.demo -e command battery -e level 100 -e plugged false
-  $adb shell am broadcast -a com.android.systemui.demo -e command network -e wifi show -e level 4 -e mobile hide -e airplane hide -e nosim hide
+  $adb shell am broadcast -a com.android.systemui.demo -e command network -e wifi show -e level 4 -e fully true -e mobile hide -e airplane hide -e nosim hide
   $adb shell am broadcast -a com.android.systemui.demo -e command notifications -e visible false
   $adb shell am broadcast -a com.android.systemui.demo -e command status -e volume hide -e bluetooth hide -e location hide -e alarm hide -e sync hide -e mute hide -e speakerphone hide -e zen hide
   flows=(screenshots-android.yaml)
