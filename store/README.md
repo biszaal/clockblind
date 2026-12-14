@@ -23,7 +23,7 @@ All shots are from a Release build in dark mode, with the status bar set to 9:41
 
 Everything except shot 3 is played for real by the flow, so the times change from run to run.
 
-**Android is not captured yet.** On a 411 × 731 dp phone (the Pixel emulator with a 1080 × 1920 display override), screens do not scroll when their content is taller than the window: Home's Solo and Party rows are out of reach, the party reveal shows three of four players, and the result loses its meter and grade. The same thing cuts off the Best row on the iPad landscape result. Fix that first, then run `capture.sh` on Android; `flows/screenshots-android.yaml` already works.
+**Android is not captured yet.** The flow is ready (`flows/screenshots-android.yaml`); run `capture.sh` on Android when the emulator is free. On a 411 × 731 dp phone (the Pixel emulator with a 1080 × 1920 display override), some content starts below the fold: Home's Solo and Party rows, the fourth player on the party reveal, and the result's meter and grade. All of it scrolls into view, so this is not a bug, but those shots show less than the iPhone ones. The iPad landscape result has its Best row below the fold for the same reason, so it is not in the set.
 
 Home shows "Daily #20" because `DAILY_START_DATE` is still the placeholder. Re-capture after the launch date is set if the daily number should read low.
 
