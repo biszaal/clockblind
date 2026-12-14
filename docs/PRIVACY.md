@@ -1,6 +1,6 @@
 # Clockblind privacy note
 
-English (UK). This is the note to host before store submission, and the source for the App Store privacy details and the Play Data safety form. The in-app screen (Settings → Privacy policy) says the same things in short. `PRIVACY_POLICY_URL` in `src/config.ts` is empty until this page has a public URL. Paste that URL into App Store Connect and Play Console, then into the constant, so the app opens the hosted page.
+English (UK). This is the note to host before store submission, and the source for the App Store privacy details and the Play Data safety form. The in-app screen (Settings → Privacy policy) says the same things in short. The public version is `site/privacy/index.html`, published by GitHub Pages at <https://biszaal.github.io/clockblind/privacy/> once it is on `main`. `PRIVACY_POLICY_URL` in `src/config.ts` points there. Keep the two in step: a change here needs the same change on the public page.
 
 Clockblind is published by Bishal (`com.biszaal.clockblind`).
 
@@ -37,7 +37,7 @@ The error band is `0`, within 0.05 s, within 0.10 s, within 0.25 s, or further. 
 
 ## App Store privacy details
 
-Answer the nutrition labels from the production build, which is intended to have PostHog on. If you ship a build with no key, say that the app collects no data.
+**1.0 ships without analytics** (Bishal, 13 Dec 2026): the EAS production environment has no PostHog keys, so the app sends nothing. For 1.0, answer App Store Connect with **Data Not Collected** and the Play Data safety form with **no data collected or shared**. The public policy says the same. The tables below are for a later build that turns PostHog on; update the public page first if that happens.
 
 Data is not linked to identity (there is no account) and is not used for tracking as Apple defines it (no advertising id, no data shared with data brokers).
 
@@ -64,6 +64,6 @@ No location, no financial info, no messages, no photos collected by the app (the
 
 ## Before you submit
 
-1. Host this note and set `PRIVACY_POLICY_URL`.
+1. Check that <https://biszaal.github.io/clockblind/privacy/> loads (it goes live when `site/` reaches `main`), then paste it into App Store Connect and Play Console.
 2. Set `EXPO_PUBLIC_POSTHOG_API_KEY` and `EXPO_PUBLIC_POSTHOG_HOST` in the EAS production environment, or update both forms to say no data is collected.
 3. In the PostHog project, leave session replay off. The app also forces it off.
