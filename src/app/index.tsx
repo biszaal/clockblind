@@ -31,7 +31,7 @@ export default function Home() {
   const theme = useTheme();
   const text = useType({ filmingBoost: true });
   const { settings } = useSettings();
-  const frame = useScreenFrame(true);
+  const frame = useScreenFrame(false);
   const styles = makeStyles(theme, text);
   const wide = usesWideLayout(frame.contentWidth);
   const filming = settings.filmingMode;
@@ -137,7 +137,7 @@ export default function Home() {
   );
 
   return (
-    <Screen framed>
+    <Screen>
       <ScrollView contentContainerStyle={styles.content} showsVerticalScrollIndicator={false}>
         <View style={styles.header}>
           <View style={styles.brand}>
