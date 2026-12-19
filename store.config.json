@@ -1,0 +1,91 @@
+{
+  "configVersion": 0,
+  "apple": {
+    "version": "1.0",
+    "copyright": "2026 Biszaal Tech Ltd.",
+    "release": {
+      "automaticRelease": true
+    },
+    "categories": [
+      [
+        "GAMES",
+        "GAMES_CASUAL"
+      ]
+    ],
+    "info": {
+      "en-US": {
+        "title": "Clockblind",
+        "subtitle": "Stop the clock on a time",
+        "promoText": "Stop a clock as close as you can to the target. Play on your own, pass one phone around, or take the daily target.",
+        "description": "Stop it on exactly 10.00. Blind.\n\nClockblind is a stop-the-clock game. You start a timer and stop it as close as you can to a target, such as 10.00 seconds. The result comes from the moment you touch the screen, and it is shown to a hundredth of a second.\n\nPlay on your own, pass one phone around a group, or take the daily target. Everyone gets the same daily target on the same UTC day. It runs on iPhone and iPad, in portrait and landscape on iPad, including Split View.\n\nA round\n\nTap to start and tap to stop. The clock counts the touch, not the lift. Visible shows the running clock. Peek shows it for the first 3 seconds, then hides it. Blind hides it until the result. A round is at most 15.00 seconds.\n\nA round is void if you leave the app, if you stop in under 0.30 seconds, or if a second finger touches the screen. A void is not given a time. The message is “Void, try again”.\n\nParty\n\nTwo to six players, one phone. Each person takes a turn. Times stay hidden until everyone has played, then a ranked list shows who was closest. A voided turn gets one retry. Rematch keeps the names and picks a new target.\n\nDaily\n\nOne Blind target per UTC day, between 3.00 and 15.00 seconds. The first finished attempt counts. Later attempts that day are practice. A streak counts consecutive UTC days on this phone. The number starts at a fixed date set in the app.\n\nYour results\n\nBests and recent attempts stay on this phone. There is no account, no ads and no online leaderboard. You can share a picture of a result, or of the party ranking, through the share sheet. If the picture cannot be made, the share is plain text instead.",
+        "keywords": [
+          "stopwatch",
+          "timer",
+          "party",
+          "daily",
+          "blind",
+          "reflex",
+          "timing",
+          "seconds",
+          "challenge",
+          "phone",
+          "group",
+          "pass",
+          "accuracy",
+          "reaction"
+        ],
+        "marketingUrl": "https://biszaal.github.io/clockblind/",
+        "supportUrl": "https://biszaal.github.io/clockblind/support/",
+        "privacyPolicyUrl": "https://biszaal.github.io/clockblind/privacy/",
+        "screenshots": {
+          "APP_IPHONE_67": [
+            "store/screenshots/iphone-6.9/01-home.png",
+            "store/screenshots/iphone-6.9/02-blind-round.png",
+            "store/screenshots/iphone-6.9/03-result.png",
+            "store/screenshots/iphone-6.9/04-visible-round.png",
+            "store/screenshots/iphone-6.9/05-party-reveal.png",
+            "store/screenshots/iphone-6.9/06-solo-setup.png"
+          ],
+          "APP_IPAD_PRO_3GEN_129": [
+            "store/screenshots/ipad-13/01-home.png",
+            "store/screenshots/ipad-13/07-home-landscape.png",
+            "store/screenshots/ipad-13/02-blind-round.png",
+            "store/screenshots/ipad-13/03-result.png",
+            "store/screenshots/ipad-13/04-visible-round.png",
+            "store/screenshots/ipad-13/05-party-reveal.png",
+            "store/screenshots/ipad-13/06-solo-setup.png"
+          ]
+        }
+      }
+    },
+    "advisory": {
+      "ageRatingOverride": "NONE",
+      "alcoholTobaccoOrDrugUseOrReferences": "NONE",
+      "contests": "NONE",
+      "gambling": false,
+      "gamblingSimulated": "NONE",
+      "horrorOrFearThemes": "NONE",
+      "kidsAgeBand": null,
+      "koreaAgeRatingOverride": "NONE",
+      "lootBox": false,
+      "matureOrSuggestiveThemes": "NONE",
+      "medicalOrTreatmentInformation": "NONE",
+      "profanityOrCrudeHumor": "NONE",
+      "sexualContentGraphicAndNudity": "NONE",
+      "sexualContentOrNudity": "NONE",
+      "unrestrictedWebAccess": false,
+      "violenceCartoonOrFantasy": "NONE",
+      "violenceRealistic": "NONE",
+      "violenceRealisticProlongedGraphicOrSadistic": "NONE",
+      "advertising": false,
+      "ageAssurance": false,
+      "ageRatingOverrideV2": "NONE",
+      "developerAgeRatingInfoUrl": null,
+      "gunsOrOtherWeapons": "NONE",
+      "healthOrWellnessTopics": false,
+      "messagingAndChat": false,
+      "parentalControls": false,
+      "userGeneratedContent": false
+    }
+  }
+}
