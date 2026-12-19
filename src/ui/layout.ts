@@ -134,7 +134,7 @@ export function scaleTextStyle<T extends TextStyle>(style: T, scale: number): T 
   };
 }
 
-/** Safe insets for the whole window. Used on the round, the result and Home. */
+/** Safe insets for the whole window. Used on the play screens: the round, the result and party play. */
 export function tiktokWindowInsets(width: number, height: number, safe: Insets): Insets {
   const w = finite(width);
   const h = finite(height);
